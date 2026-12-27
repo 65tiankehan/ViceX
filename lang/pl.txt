@@ -1408,6 +1408,8 @@ Search = Szukaj
 Hologram = Hologram
 Partner = Partner
 Favorites = Ulubione
+Essentials = Podstawy
+What you'll reach for most, in one place = To, czego użyjesz najczęściej, w jednym miejscu
 On now = Teraz włączone
 Every option that's on, what it costs, and one row to turn them all off = Wszystkie włączone opcje, ich koszt i wiersz do wyłączenia wszystkich
 Turn everything off = Wyłącz wszystko
@@ -2151,7 +2153,7 @@ Sidebar lists the sections beside their options. Aurora and Obsidian are one lis
 A light traces the X in the menu's header once each time the menu opens = Światło obrysowuje X w nagłówku raz przy każdym otwarciu menu
 Keyboard key that opens ViceX = Klawisz klawiatury otwierający ViceX
 Gamepad open = Otwieranie padem
-Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game = Przyciski pada otwierające ViceX (LS + RS: wciśnij obie gałki); Wył. zostawia pad grze
+Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game = Przyciski pada otwierające ViceX. Na PlayStation: R1 + prawo, L1 + R1 lub L3 + R3 (obie gałki wciśnięte). Wył. zostawia pad grze
 RB + right = RB + prawo
 LB + RB = LB + RB
 LS + RS = LS + RS

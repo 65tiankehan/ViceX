@@ -115,10 +115,15 @@ Trainer::PadWheel Trainer::PadWheelCombo() const {
     return combo == PadWheel::LsRs && PadOpenCombo() == PadOpen::LsRs ? PadWheel::Off : combo;
 }
 
+int Trainer::DefaultKeyIn(const std::vector<std::string>& choices, const char* setting) const {
+    const auto at = std::find(choices.begin(), choices.end(), game_.DefaultKey(setting));
+    return at == choices.end() ? 0 : static_cast<int>(at - choices.begin());
+}
+
 void Trainer::RegisterExtraSettings() {
     boolSettings_.push_back({"display.prompts", &promptsOn_, true});
     boolSettings_.push_back({"rules.on", &rulesOn_, true});
-    intSettings_.push_back({"menu.wheel_key", &wheelKeyIndex_, 0, static_cast<int>(kWheelKeys.size())});
+    intSettings_.push_back({"menu.wheel_key", &wheelKeyIndex_, DefaultKeyIn(kWheelKeys, "menu.wheel_key"), static_cast<int>(kWheelKeys.size())});
     intSettings_.push_back({"menu.wheel_pad", &wheelPadIndex_, 0, static_cast<int>(kWheelPads.size())});
     intSettings_.push_back({"menu.prompt_key", &promptKeyIndex_, 0, static_cast<int>(kPromptKeys.size())});
 }
@@ -613,6 +618,7 @@ void Trainer::StepExtras() {
     if (keysPage_ >= 0 && menu_.IsOpen() && menu_.CurrentPageId() == keysPage_) ListKeys();
     StepMoment();
     StepAddOn();
+    if (autoTest_) autoTest_->Step(nowMs_);
 }
 
 void Trainer::LoadRules(const Settings& s) {

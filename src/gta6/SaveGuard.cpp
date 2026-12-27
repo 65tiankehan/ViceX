@@ -96,6 +96,11 @@ std::string HostOf(const fs::path& exe) {
     switch (HostFromExeName(exe.filename().wstring())) {
         case Host::DarlingLucia: return "darlinglucia";
         case Host::Bogdy: return "bogdy";
+        case Host::BogdyNvidia: return "bogdy-nvidia";
+        case Host::Suspect: return "suspect";
+        case Host::Coroq: return "coroq";
+        case Host::Kelvaroq: return "kelvaroq";
+        case Host::Mandy: return "mandy";
         default: break;
     }
     const std::string name = Lower(exe.filename().wstring());
@@ -126,6 +131,23 @@ fs::path FindSaves(const fs::path& exe, const Env& env) {
         add(exe.parent_path().wstring(), "data");
         add(env(L"LOCALAPPDATA"), "VIctoryBogdy\\data");  // its launcher's
         add(env(L"LOCALAPPDATA"), "bogdy\\data");
+    } else if (host == "bogdy-nvidia") {
+        add(env(L"BOGDY_DATA_DIR"));
+        add(env(L"LOCALAPPDATA"), "Bogdy\\data");
+    } else if (host == "suspect") {
+        add(env(L"SUSPECT_DATA_DIR"));
+        add(env(L"LOCALAPPDATA"), "VIctorySuspect\\data");
+    } else if (host == "coroq") {
+        add(env(L"COROQ_DATA_DIR"));
+        add(env(L"LOCALAPPDATA"), "Coroq\\data");
+    } else if (host == "kelvaroq") {
+        add(env(L"KELVAROQ_DATA_DIR"));
+        add(env(L"LOCALAPPDATA"), "Kelvaroq\\data");
+    } else if (host == "mandy") {
+        // Its launcher names the folder; the native engine is told in a variable of its own.
+        add(env(L"LEONIDA_DATA_DIR"));
+        add(env(L"LEONIDA_NATIVE_DATA_DIR"));
+        add(env(L"LOCALAPPDATA"), "leonida\\data");
     } else {
         add(env(L"LARP_DATA_DIR"));
         if (host == "darlinglucia") add(env(L"LOCALAPPDATA"), "DarlingLucia\\data");

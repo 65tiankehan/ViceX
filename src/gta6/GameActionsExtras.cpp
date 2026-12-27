@@ -178,7 +178,7 @@ bool GameActions::CanToy(Toy toy) const {
     if (!Hooked() || !all({kEntityExists, native::kSetEntityVelocity})) return false;
     switch (toy) {
         case Toy::FreeCamera:
-            return all({kCreateCamera, kCameraActive, kCameraPlace, kCameraTurn, kShowCameras, kDestroyCamera, kFocusAt, kFocusBack,
+            return CanRunScripts() && all({kCreateCamera, kCameraActive, kCameraPlace, kCameraTurn, kShowCameras, kDestroyCamera, kFocusAt, kFocusBack,
                         native::kGetGameplayCamRot, native::kGetGameplayCamCoord});
         case Toy::FireTrail: return HasNative(kPlaceFire);
         case Toy::Meteors: return HasNative(native::kGetGroundZAndNormal);
@@ -350,27 +350,63 @@ float GameActions::GroundUnder(float x, float y, float z) {
     return std::isfinite(g) ? g : z;
 }
 
+// USE_PARTICLE_FX_ASSET leaves its choice with the script that calls, and faults where there's none (D-014): a puff
+// is asked for here, and started and taken away by SmokeWork in one of the game's script threads (REMOVE_PARTICLE_FX
+// faults elsewhere too). Its place in smokes_, from 1.
 int GameActions::Smoke(const float at[3], float scale) {
+    if (!CanRunScripts()) return 0;
+    for (std::size_t i = 0; i < smokes_.size(); ++i) {
+        Puff& p = smokes_[i];
+        if (p.used) continue;
+        p = {true, false, 0, {at[0], at[1], at[2]}, scale};
+        ++smokesAsked_;
+        return static_cast<int>(i) + 1;
+    }
+    return 0;
+}
+
+void GameActions::SmokeWork() {
     static const std::uint32_t kSmoke = Joaat("veh_engine_smoke_plane");
+    smokesAsked_ = 0;  // first: a fault below must not bring this back at every call
+    for (Puff& p : smokes_) {
+        if (!p.over) continue;
+        const std::uint64_t gone[2] = {static_cast<std::uint64_t>(p.handle), 0};
+        p = {};
+        Native(kEndEffect, gone, 2, nullptr);
+    }
     const std::uint64_t asset[1] = {kEffects};
-    if (!Yes(kEffectsLoaded, asset, 1) || !Native(kUseEffects, asset, 1, nullptr)) return 0;
-    const std::uint64_t args[11] = {kSmoke, PackXy(at[0], at[1]), Bits(at[2]), 0, 0, Bits(scale), 0, 0, 0, 0, 0};
-    std::uint64_t out[4] = {};
-    if (!Native(kEffectAt, args, 11, out)) return 0;
-    return std::max(0, static_cast<int>(static_cast<std::int32_t>(out[0])));
+    if (!Yes(kEffectsLoaded, asset, 1)) return;
+    for (Puff& p : smokes_) {
+        if (!p.used || p.handle != 0) continue;
+        p.handle = -1;  // not tried twice
+        if (!Native(kUseEffects, asset, 1, nullptr)) return;
+        const std::uint64_t args[11] = {kSmoke, PackXy(p.at[0], p.at[1]), Bits(p.at[2]), 0, 0, Bits(p.scale), 0, 0, 0, 0, 0};
+        std::uint64_t out[4] = {};
+        if (!Native(kEffectAt, args, 11, out)) return;
+        const int handle = static_cast<int>(static_cast<std::int32_t>(out[0]));
+        if (handle > 0) p.handle = handle;
+    }
 }
 
 void GameActions::MoveSmoke(int smoke, const float at[3]) {
     if (smoke <= 0) return;
-    const std::uint64_t args[5] = {static_cast<std::uint64_t>(smoke), PackXy(at[0], at[1]), Bits(at[2]), 0, 0};
+    Puff& p = smokes_[static_cast<std::size_t>(smoke) - 1];
+    std::copy(at, at + 3, p.at);
+    if (p.handle <= 0) return;
+    const std::uint64_t args[5] = {static_cast<std::uint64_t>(p.handle), PackXy(at[0], at[1]), Bits(at[2]), 0, 0};
     Native(kMoveEffect, args, 5, nullptr);
 }
 
 void GameActions::EndSmoke(std::vector<int>& smoke) {
     for (int s : smoke) {
         if (s <= 0) continue;
-        const std::uint64_t args[2] = {static_cast<std::uint64_t>(s), 0};
-        Native(kEndEffect, args, 2, nullptr);
+        Puff& p = smokes_[static_cast<std::size_t>(s) - 1];
+        if (p.handle <= 0) {
+            p = {};
+            continue;
+        }
+        p.over = true;
+        ++smokesAsked_;
     }
     smoke.clear();
 }
@@ -948,34 +984,84 @@ void GameActions::ToyRiot(Refs& refs, const float me[3], unsigned long long fram
 
 // ---------- The free camera ----------
 
-void GameActions::StepCamera(unsigned long long frame, bool on) {
-    const auto show = [&](bool shown) {
-        const std::uint64_t args[6] = {shown ? 1u : 0u, 0, 0, 1, 0, 0};
-        Native(kShowCameras, args, 6, nullptr);
+// The game gives a camera to the script that asks, and faults where there's none (D-016): it's made, shown, given
+// the city around it and taken away by CameraWork, in one of the game's script threads. Moving it needs none.
+void GameActions::CameraWork() {
+    const int job = cameraJob_.load();
+    const unsigned long long frame = frames_.load();
+    const std::uint32_t thread = ThisScriptThread();
+    // The script it belongs to, while that one still comes by.
+    if (job != kCameraStart && thread != cam_.thread && frame < cam_.asked + 30) return;
+    cameraJob_ = kCameraIdle;  // first: a fault below must not bring this back at every call
+    const auto cell = [&] { return static_cast<std::uint64_t>(static_cast<std::uint32_t>(cam_.id)); };
+    const auto place = [&] {
+        const std::uint64_t at[4] = {cell(), PackXy(cam_.at[0], cam_.at[1]), Bits(cam_.at[2]), 0};
+        Native(kCameraPlace, at, 4, nullptr);
     };
+    const auto focus = [&] {
+        const std::uint64_t at[4] = {PackXy(cam_.at[0], cam_.at[1]), Bits(cam_.at[2]), 0, 0};
+        Native(kFocusAt, at, 4, nullptr);
+    };
+    const auto show = [&](bool shown) {
+        const std::uint64_t active[2] = {cell(), shown ? 1u : 0u}, args[6] = {shown ? 1u : 0u, 0, 0, 1, 0, 0};
+        if (shown) Native(kCameraActive, active, 2, nullptr);
+        Native(kShowCameras, args, 6, nullptr);
+        if (!shown) Native(kCameraActive, active, 2, nullptr);
+    };
+    if (job == kCameraFocus) return focus();
+    if (job == kCameraEnd) {
+        show(false);
+        const std::uint64_t gone[2] = {cell(), 0};
+        Native(kDestroyCamera, gone, 2, nullptr);
+        Native(kFocusBack, nullptr, 0, nullptr);
+        cam_.id = -1;
+        return;
+    }
+    for (const char* type : {"DEFAULT_SCRIPTED_CAMERA", "DEFAULT_SCRIPTED_FLY_CAMERA"}) {
+        std::uint64_t made[4] = {};
+        const std::uint64_t args[2] = {Joaat(type), 0};
+        if (!Native(kCreateCamera, args, 2, made)) break;
+        cam_.id = static_cast<std::int32_t>(made[0]);
+        if (cam_.id >= 0) break;
+    }
+    if (cam_.id < 0) {
+        cam_.failed = true;
+        return Note("Free camera: the game gave no camera");
+    }
+    cam_.thread = thread;
+    cam_.on = true;
+    cam_.checked = cam_.held = false;
+    cam_.tick = GetTickCount64();
+    cam_.frame = frame;
+    place();
+    show(true);
+    focus();
+}
+
+void GameActions::StepCamera(unsigned long long frame, bool on) {
     const auto cell = [&] { return static_cast<std::uint64_t>(static_cast<std::uint32_t>(cam_.id)); };
     const auto end = [&] {
-        show(false);
-        const std::uint64_t off[2] = {cell(), 0};
-        Native(kCameraActive, off, 2, nullptr);
-        Native(kDestroyCamera, off, 2, nullptr);
-        Native(kFocusBack, nullptr, 0, nullptr);
         const std::uint64_t unfreeze[3] = {cam_.me[0], cam_.me[1], 0};
         if (Exists(cam_.me)) Native(native::kFreezeEntityPosition, unfreeze, 3, nullptr);
         cam_.on = false;
-        cam_.id = -1;
+        cam_.asked = frame;
+        cameraJob_ = kCameraEnd;
     };
     if (!on) {
         if (cam_.on) end();
+        if (cameraJob_.load() == kCameraStart) cameraJob_ = kCameraIdle;
         cam_.failed = false;
         return;
     }
-    if (cam_.failed) return;
+    if (cam_.failed || cameraJob_.load() == kCameraEnd) return;
     const unsigned long long now = GetTickCount64();
-    std::uint64_t rot[4] = {};
-    const std::uint64_t order[1] = {2};
-    if (!Native(native::kGetGameplayCamRot, order, 1, rot)) return;
     if (!cam_.on) {
+        if (cameraJob_.load() == kCameraStart) {
+            if (frame < cam_.asked + 300) return;
+            cameraJob_ = kCameraIdle;
+            cam_.failed = true;
+            return Note("Free camera: no script of the game came by to make it");
+        }
         Refs refs;
         std::uint64_t from[4] = {};
         if (!PlayerRef(refs) || !Native(native::kGetGameplayCamCoord, nullptr, 0, from)) return;
@@ -983,24 +1069,15 @@ void GameActions::StepCamera(unsigned long long frame, bool on) {
         cam_.at[1] = FloatOf(from[0], 1);
         cam_.at[2] = FloatOf(from[1]);
         if (!Finite(cam_.at)) return;
-        for (const char* type : {"DEFAULT_SCRIPTED_CAMERA", "DEFAULT_SCRIPTED_FLY_CAMERA"}) {
-            std::uint64_t made[4] = {};
-            const std::uint64_t args[2] = {Joaat(type), 0};
-            if (!Native(kCreateCamera, args, 2, made)) break;
-            cam_.id = static_cast<std::int32_t>(made[0]);
-            if (cam_.id >= 0) break;
-        }
-        if (cam_.id < 0) {
-            cam_.failed = true;
-            return Note("Free camera: the game gave no camera");
-        }
         cam_.me[0] = refs.me[0];
         cam_.me[1] = refs.me[1];
-        cam_.on = true;
-        cam_.checked = false;
-        cam_.tick = now;
-        cam_.frame = frame;
+        cam_.asked = frame;
+        cameraJob_ = kCameraStart;
+        return;
     }
+    std::uint64_t rot[4] = {};
+    const std::uint64_t order[1] = {2};
+    if (!Native(native::kGetGameplayCamRot, order, 1, rot)) return;
     const float dt = std::min(static_cast<float>(now - cam_.tick) / 1000.0f, 0.1f);
     cam_.tick = now;
     const std::uint32_t input = flyInput_.load();
@@ -1017,17 +1094,15 @@ void GameActions::StepCamera(unsigned long long frame, bool on) {
     Native(kCameraPlace, place, 4, nullptr);
     const std::uint64_t turn[5] = {cell(), rot[0], rot[1], 2, 0};
     Native(kCameraTurn, turn, 5, nullptr);
-    if (frame == cam_.frame) {
-        const std::uint64_t active[2] = {cell(), 1};
-        Native(kCameraActive, active, 2, nullptr);
-        show(true);
-    }
-    if (frame == cam_.frame || frame % 30 == 0) {
+    if (frame % 30 == 0 || !cam_.held) {
+        cam_.held = true;
         // The player stays put, and the city loads around the camera.
         const std::uint64_t freeze[3] = {cam_.me[0], cam_.me[1], 1};
         if (Exists(cam_.me)) Native(native::kFreezeEntityPosition, freeze, 3, nullptr);
-        const std::uint64_t focus[4] = {PackXy(cam_.at[0], cam_.at[1]), Bits(cam_.at[2]), 0, 0};
-        Native(kFocusAt, focus, 4, nullptr);
+        if (cameraJob_.load() == kCameraIdle) {
+            cam_.asked = frame;
+            cameraJob_ = kCameraFocus;
+        }
     }
     const std::uint64_t ask[1] = {cell()};
     if (!cam_.checked && frame >= cam_.frame + 40) {
@@ -1062,7 +1137,6 @@ void GameActions::DoPersonAct(PersonAct act) {
         const std::uint64_t args[7] = {a.ref[0], a.ref[1], value, 0, 0, 0, 0};
         Native(native::kSetEntityHealth, args, 7, nullptr);
     };
-    const std::uint64_t own[4] = {a.ref[0], a.ref[1], 1, 1};
     const float dx = a.at[0] - FloatOf(refs.pos[0]), dy = a.at[1] - FloatOf(refs.pos[0], 1), d = std::max(0.3f, std::hypot(dx, dy));
     switch (act) {
         case PersonAct::Heal: {
@@ -1142,7 +1216,7 @@ void GameActions::DoPersonAct(PersonAct act) {
             if (const std::uint64_t model = ModelOf(a.ref)) AskScript(kMakeModel, model);
             return;
         case PersonAct::PlayAs:
-            Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
+            KeepHere(a.ref);
             return AskBody(a.ref, false);
         case PersonAct::Delete: {
             PartnerRef(refs);
@@ -1150,10 +1224,7 @@ void GameActions::DoPersonAct(PersonAct act) {
                 (body_.step != kBodyYours && a.ref[1] == body_.yours[1])) {
                 return Note("Person: the story needs them, so they stay");
             }
-            Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
-            alignas(16) std::uint64_t gone[2] = {a.ref[0], a.ref[1]};
-            const std::uint64_t at[1] = {reinterpret_cast<std::uint64_t>(gone)};
-            Native(kDeletePed, at, 1, nullptr);
+            Away(a.ref, kAwayPerson);
             picked_[0] = picked_[1] = 0;
             return;
         }
@@ -1189,8 +1260,7 @@ void GameActions::PickObject(const std::uint64_t ref[2]) {
     }
     object_[0] = ref[0];
     object_[1] = ref[1];
-    const std::uint64_t own[4] = {ref[0], ref[1], 1, 1};
-    Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
+    KeepHere(ref);
     Note("Object: picked");
 }
 
@@ -1311,9 +1381,9 @@ void GameActions::DoBody() {
 void GameActions::HideBody(const std::uint64_t ref[2], bool hide) {
     if (!Exists(ref)) return;
     const std::uint64_t off = hide ? 0u : 1u, on = hide ? 1u : 0u;
-    const std::uint64_t own[4] = {ref[0], ref[1], 1, 1}, shown[3] = {ref[0], ref[1], off}, solid[5] = {ref[0], ref[1], off, off, 0},
+    const std::uint64_t shown[3] = {ref[0], ref[1], off}, solid[5] = {ref[0], ref[1], off, off, 0},
                         still[3] = {ref[0], ref[1], on};
-    if (hide) Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
+    if (hide) KeepHere(ref);
     Native(native::kSetEntityVisible, shown, 3, nullptr);
     Native(kCollision, solid, 5, nullptr);
     Native(native::kFreezeEntityPosition, still, 3, nullptr);

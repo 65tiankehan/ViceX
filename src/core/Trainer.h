@@ -6,11 +6,13 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "core/AddOns.h"
+#include "core/AutoTest.h"
 #include "core/IGame.h"
 #include "core/Input.h"
 #include "core/Menu.h"
@@ -35,6 +37,11 @@ public:
     // `notice` on the first frame. settings.ini keeps the player's options
     // until they change one, so a start after this one has them back.
     void StartSafe(const std::string& notice);
+
+    // The self-test (core/AutoTest.h): every option off, then each one tried in
+    // turn. The settings aren't written while it's on.
+    void StartAutoTest(const std::string& orders, const std::string& earlierLog, std::function<void(const std::string&)> write);
+    std::string AutoTestStatus() const { return autoTest_ ? autoTest_->Status() : std::string(); }
 
     const Menu& GetMenu() const { return menu_; }
 
@@ -101,6 +108,8 @@ private:
     // ---- TrainerExtras.cpp: keys, the quick wheel, prompts, rules and add-ons ----
     void RegisterExtraSettings();
     std::string FreeKey(const std::string& name) const;
+    // Where the game's default for a key setting is in its choices; 0, the menu's own, without one.
+    int DefaultKeyIn(const std::vector<std::string>& choices, const char* setting) const;
     const char* KeyInUse(const std::string& name) const;  // what to say when ViceX itself uses it
     void BuildKeys(int page);
     void ListKeys();  // every key, under that page's own rows
@@ -176,6 +185,7 @@ private:
     IGame& game_;
     Menu menu_;
     Overlays overlays_;
+    std::unique_ptr<autotest::AutoTest> autoTest_;
     double nowMs_ = 0.0;
     std::string savedSettings_;
     double lastSettingsCheckMs_ = 0.0;

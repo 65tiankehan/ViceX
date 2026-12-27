@@ -14,7 +14,9 @@ rem   - puts the copy in their place. If anything fails, the saves you had stay.
 rem  No administrator rights, no changes to the registry, no internet.
 rem
 rem  Options (double-clicking needs none):
-rem    restore-save.bat larp               that build's copies (also darner, tequila, darlinglucia or bogdy)
+rem    restore-save.bat larp               that build's copies (also darner, tequila, darlinglucia, bogdy,
+rem                                        bogdy-nvidia,
+rem                                        vodka, suspect, coroq, kelvaroq or mandy)
 rem    restore-save.bat larp <copy>        that copy, by its folder's name; "newest" is the last one
 rem    /list       prints every copy, one line each: build|copy|files|bytes; changes nothing
 rem    /y          doesn't ask (needs the build and the copy)
@@ -40,7 +42,7 @@ $ErrorActionPreference = 'Stop'
 $Testing = [bool]$env:VICEX_INSTALLER_HOME
 $Root = Join-Path $(if ($Testing) { $env:VICEX_INSTALLER_HOME } else { Join-Path $env:LOCALAPPDATA 'ViceX' }) 'save-copies'
 $Builds = [ordered]@{ vodka = 'vodka-continued or VODKA'; larp = 'LarpCity or LarpMoreBetter'; darner = 'darner'; tequila = 'Tequila'; darlinglucia = 'DarlingLucia'
-                      bogdy = 'victory-bogdy'; other = 'another build' }
+                      bogdy = 'victory-bogdy'; 'bogdy-nvidia' = 'victory-bogdy (NVIDIA)'; suspect = 'VIctory Suspect'; coroq = 'CoroQ'; kelvaroq = 'Kelvaroq'; mandy = 'Mandy'; other = 'another build' }
 $Reasons = @{ 'start' = 'when the game started'; 'before-change' = 'before an option that changes the save'
               'yours' = 'you asked for it'; 'before-restore' = 'before another copy was put back' }
 
@@ -105,7 +107,7 @@ function Copy-Checked([string]$from, [string]$to) {
         if ((Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) { throw "$($f.Name) didn't copy whole" }
     }
 }
-function Running { if ($Testing) { return @() }; return @(Get-Process -Name vodka, vodka-continued, larp, 'larp-*', MiniXS, darner, tequila, DarlingLucia, victory, victory-amd, bogdy -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*launcher*' }) }
+function Running { if ($Testing) { return @() }; return @(Get-Process -Name vodka, vodka-continued, larp, 'larp-*', MiniXS, darner, tequila, DarlingLucia, victory, victory-amd, bogdy, bogdy-engine, 'bogdy-engine-*', victory-suspect, 'victory-suspect-*', coroq-engine, 'coroq-engine-*', kelvaroq-engine, 'kelvaroq-engine-*', leonida, leonida-native-game -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*launcher*' }) }
 
 if ($List) {
     foreach ($b in $Builds.Keys) { foreach ($c in @(Read-Copies $b)) { Write-Output "$($c.Build)|$($c.Name)|$($c.Files)|$($c.Bytes)" } }

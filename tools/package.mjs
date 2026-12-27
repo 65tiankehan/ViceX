@@ -10,7 +10,7 @@
 // The mod build dir is where CMake put the mod (build/darner/<config>; default build/darner). --product says
 // which host's repository the release is for (package.json's vicex.product by default); it's written into the
 // zip's mods/vicex/build.json. The version is src/core/Version.h's kVersion.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,11 @@ if (!product) throw new Error("No --product and no vicex.product in package.json
 
 const version = /kVersion = "([^"]+)"/.exec(readFileSync(join(root, "src/core/Version.h"), "utf8"))?.[1];
 if (!version) throw new Error("No kVersion in src/core/Version.h");
+
+// Every image the menu draws (MenuImages.h) is in the build: without one, its icon would just be missing.
+const drawn = [...readFileSync(join(root, "src/gta6/MenuImages.h"), "utf8").matchAll(/"(ui-[a-z0-9-]+\.png)"/g)].map((m) => m[1]);
+const missing = drawn.filter((file) => !existsSync(join(modDir, "vicex", file)));
+if (drawn.length === 0 || missing.length > 0) throw new Error(`Menu images missing in ${modDir}: ${missing.join(", ") || "none listed"}`);
 
 const tag = `v${version}`;
 const dir = join(root, "release", tag);

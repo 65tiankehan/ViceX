@@ -7,7 +7,8 @@
 // everything else. ViceX's own reads go through vicex_core.dll's import
 // table, which isn't touched, so the menu keeps seeing the keys.
 //
-// Darner Native hears of keys in two more ways, held back only there:
+// Darner Native hears of keys in two more ways, held back only there and in
+// Mandy's native engine, which is made the same way:
 // - its window's messages: a press is kept for the next frame even if the
 //   poll never sees it. A hook on that window's thread empties the menu's
 //   key-down messages, and goes away when the menu closes.

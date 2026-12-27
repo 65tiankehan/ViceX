@@ -4,6 +4,9 @@
 // The hosts made from larp put their own name there or none: " | DarlingLucia
 // 60 fps 16.6 ms/frame ...", Tequila's " | 60 fps 16.6 ms/frame ...".
 // victory-bogdy writes a rate only when told to (BOGDY_TITLE_COUNTERS=1).
+// VIctory Suspect's ends in " | 26.2 Real FPS", the frames without frame
+// generation's, and "--" for the number until it has one. CoroQ and Kelvaroq write
+// none. Mandy's: " | Mandy 2.2.1 60 fps 16.6 ms/frame ...".
 // With frame generation, "... 35 fps (frame gen 70 fps) ...".
 #pragma once
 
@@ -41,6 +44,12 @@ inline std::size_t FindHostTag(const std::wstring& title) {
 // The frames per second shown on screen (frame generation's when it's on),
 // or -1 when the title has no rate from the host.
 inline float FpsFromDarnerTitle(const std::wstring& title) {
+    constexpr wchar_t kReal[] = L" Real FPS";
+    constexpr std::size_t kRealLength = sizeof(kReal) / sizeof(wchar_t) - 1;
+    if (title.size() > kRealLength && title.compare(title.size() - kRealLength, kRealLength, kReal) == 0) {
+        const std::size_t bar = title.rfind(L" | ");
+        if (bar != std::wstring::npos) return detail::NumberBefore(title, title.size() - kRealLength);
+    }
     const std::size_t host = detail::FindHostTag(title);
     if (host == std::wstring::npos) return -1.0f;
     const std::size_t rendered = title.find(L" fps", host);

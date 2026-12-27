@@ -224,8 +224,11 @@ const FnSpec* Specs();  // kFnCount of them, in Fn's order
 // Which functions are what ViceX expects in this game's image.
 class Functions {
 public:
-    // Reads each function's first bytes (any thread). Returns how many check out.
-    int Check(const GameImage& image);
+    // Reads each function's first bytes (any thread). Returns how many check
+    // out. One the host has its own code in place of (HostJump.h) does too,
+    // when `isHost` knows where its jump ends and the rest is the game's:
+    // the game itself calls it there.
+    int Check(const GameImage& image, bool (*isHost)(std::uintptr_t) = nullptr);
     bool Has(Fn fn) const { return address_[static_cast<int>(fn)] != 0; }
     bool HasAll(std::initializer_list<Fn> fns) const {
         for (Fn fn : fns) {
@@ -240,11 +243,13 @@ public:
     F As(Fn fn) const {
         return reinterpret_cast<F>(At(fn));
     }
-    // The ones that didn't check out, for the log.
+    // The ones that didn't check out, and the host's own, for the log.
     std::string Missing() const;
+    std::string Hosts() const;
 
 private:
     std::uintptr_t address_[kFnCount] = {};
+    bool host_[kFnCount] = {};
 };
 
 // ---------- Pure helpers ----------

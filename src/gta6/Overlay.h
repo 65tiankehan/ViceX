@@ -55,9 +55,11 @@ public:
 
     // An image file (PNG), loaded once. Returns its handle, or -1 if it can't be read.
     int LoadImageFile(const std::filesystem::path& file);
+    int LoadImageBytes(const std::vector<std::uint8_t>& bytes);  // the same, of a file already in memory
 
     // Another file in the place of one already loaded. False when it can't be read: the old one stays.
     bool ReloadImageFile(int handle, const std::filesystem::path& file);
+    bool ReloadImageBytes(int handle, const std::vector<std::uint8_t>& bytes);
     // The middle of the game's window as it is on the screen now, small, to a
     // JPEG file. ViceX must be off the screen (nothing presented) by then.
     enum class Picture { Taken, Dark, Failed };
@@ -82,6 +84,8 @@ public:
     void Frame(float x, float y, float width, float height, float thickness, brand::Rgba color, bool round = false);
     // Shows what was drawn since Begin, or hides the window when nothing was.
     void Present(bool visible);
+    // At most this many new frames a second, 0 for no limit. The last one is always shown.
+    void MostDraws(int perSecond) { drawEveryMs_ = perSecond > 0 ? 1000.0 / perSecond : 0.0; }
 
     // Handles the overlay window's messages. Call every frame.
     static void PumpMessages();
@@ -197,6 +201,7 @@ private:
     // The frame on screen, so an identical one isn't drawn again; and the
     // counts vicex.log reports once a minute.
     PresentGate<Command> gate_;
+    double drawEveryMs_ = 0.0, drawnAtMs_ = 0.0;
     DWORD reportedAtMs_ = 0;
     std::uint64_t reportedPresented_ = 0, reportedSkipped_ = 0;
     void ReportFrames();
@@ -210,6 +215,8 @@ private:
     int surfaceWidth_ = 0;
     int surfaceHeight_ = 0;
 
+    int Keep(std::unique_ptr<Gdiplus::Bitmap> image);
+    bool Swap(int handle, std::unique_ptr<Gdiplus::Bitmap> image);
     std::vector<std::unique_ptr<Gdiplus::Bitmap>> images_;
     std::vector<bool> lights_;  // by image: made by MakeLight, colored as blended
     std::unique_ptr<Gdiplus::FontFamily> family_;

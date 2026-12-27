@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="branding/png/banner-2.1.png" alt="ViceX 2.1: story mode trainer for GTA VI on PC" width="100%">
+  <img src="branding/png/banner-2.2.png" alt="ViceX 2.2: story mode trainer for GTA VI on PC" width="100%">
 </p>
 
 <h1 align="center">ViceX for GTA VI</h1>
@@ -69,7 +69,8 @@ Search finds any option by name. You can pin favorites, open them in a quick whe
 |---|---|
 | [VODKA, LarpCity (larp) and darner](#what-are-darner-larp-and-vodka) | Yes |
 | [vodka-continued](#what-are-darner-larp-and-vodka) | By a player, with 2.1.0; not by us yet |
-| [LarpMoreBetter, Tequila, DarlingLucia and victory-bogdy](#the-four-newer-builds) | Yes |
+| [LarpMoreBetter, Tequila, DarlingLucia and victory-bogdy](#other-builds-made-from-larp) | Yes |
+| [VIctory Suspect, CoroQ, Kelvaroq and Mandy](#other-builds-made-from-larp) | Not yet: new in 2.2.0 |
 | [PengVIn (Linux)](#pengvin-linux) | Not by us: it's a test version, and we only have Windows |
 
 ## Install
@@ -89,11 +90,11 @@ If something fails, tell us on **[Discord](https://discord.gg/DhajENR5vJ)** and 
 
 ### What `install.bat` does
 
-You need GTA VI running through VODKA, larp or darner, or one of [the four newer builds](#the-four-newer-builds). The official download is `ViceX-<version>.zip` from **[ViceX's releases](https://github.com/DracoZs/ViceX/releases)** here, also published on GTA Hub (Draco/ViceX), the same zip for all of them. ViceX is a mod: the game build loads it from its `mods` folder when the game starts. Nothing to keep open.
+You need GTA VI running through VODKA, larp or darner, or [another build made from larp](#other-builds-made-from-larp). The official download is `ViceX-<version>.zip` from **[ViceX's releases](https://github.com/DracoZs/ViceX/releases)** here, also published on GTA Hub (Draco/ViceX), the same zip for all of them. ViceX is a mod: the game build loads it from its `mods` folder when the game starts. Nothing to keep open.
 
-Its menu: **[1] LarpCity (larp) or LarpMoreBetter**, **[2] darner**, **[3] Tequila**, **[4] DarlingLucia**, **[5] victory-bogdy** or **[6] vodka-continued**. It finds the build on this PC (a game that's running, folders ViceX was installed into, the usual folders) and asks before it changes anything. If it can't find it, **[7]** lets you drag the file you start the game with onto the window. **[6]** finds the original VODKA too, and `update.bat` still updates ViceX there.
+Its menu: **[1] LarpCity (larp) or LarpMoreBetter**, **[2] darner**, **[3] Tequila**, **[4] DarlingLucia**, **[5] victory-bogdy**, **[6] vodka-continued**, **[7] VIctory Suspect**, **[8] CoroQ**, **[9] Kelvaroq** or **[M] Mandy**. It finds the build on this PC (a game that's running, folders ViceX was installed into, the usual folders) and asks before it changes anything. If it can't find it, **[F]** lets you drag the file you start the game with onto the window. **[6]** finds the original VODKA too, and `update.bat` still updates ViceX there.
 
-It does this and nothing else: it checks every file of the zip against `mods\vicex\SHA256SUMS.txt` and stops if one differs; copies `vicex.dll` and the `vicex` folder into the build's `mods` folder (VODKA and vodka-continued: beside `vodka.exe` or `vodka-continued.exe`; larp: beside its `bin` folder; darner: `%LOCALAPPDATA%\darner\mods`, and it turns darner's mods folder on with `DARNER_MODS=1` in `darner-settings.txt`, saving the old file first; the others: [below](#the-four-newer-builds)); keeps your `settings.ini` and log; saves what it replaces in a `ViceX-backup` folder beside `mods` (the last 3); checks the copied files again; and notes the install in `%LOCALAPPDATA%\ViceX\installs.txt`. No administrator rights, no registry, no internet. If the game is running, it waits for you to close it.
+It does this and nothing else: it checks every file of the zip against `mods\vicex\SHA256SUMS.txt` and stops if one differs; copies `vicex.dll` and the `vicex` folder into the build's `mods` folder (VODKA and vodka-continued: beside `vodka.exe` or `vodka-continued.exe`; larp: beside its `bin` folder; darner: `%LOCALAPPDATA%\darner\mods`, and it turns darner's mods folder on with `DARNER_MODS=1` in `darner-settings.txt`, saving the old file first; the others: [below](#other-builds-made-from-larp)); keeps your `settings.ini` and log; saves what it replaces in a `ViceX-backup` folder beside `mods` (the last 3); checks the copied files again; and notes the install in `%LOCALAPPDATA%\ViceX\installs.txt`. No administrator rights, no registry, no internet. If the game is running, it waits for you to close it.
 
 - **`update.bat`** checks GTA Hub's public release list for a newer ViceX, says which builds it would update, and downloads only when you say yes. The download is checked against the release's `SHA256SUMS.txt`, then that version's `install.bat` installs it into each build. `update.bat /check` only looks.
 - **`install.bat /restore`** puts back the version the last install replaced; **`install.bat /remove`** takes ViceX out of a build (into `ViceX-backup`, your options too). `install.bat /list` shows every build it finds, with the ViceX in each. `INSTALL.txt` in the zip has the steps, and how to do it by hand: [docs/MANUAL-INSTALL.md](docs/MANUAL-INSTALL.md).
@@ -112,7 +113,7 @@ ViceX copies your saves when the game starts and before an option that changes t
 
 The menu is in English, French, Spanish, Russian, Chinese, German, Portuguese (Brazil), Italian, Polish, Turkish, Japanese and Korean (**Settings > Language**). The last six came with 2.1 and no native speaker has checked them yet: they're text files in `mods\vicex\lang`, easy to fix, and `template.txt` there starts a new one.
 
-Add-ons are text files in `mods\vicex\addons` that set options ViceX already has, with no code in them: [docs/ADDONS.md](docs/ADDONS.md). The pictures beside the menu are taken by your ViceX in your own game, stay in `mods\vicex\pictures`, and go nowhere.
+Add-ons are text files in `mods\vicex\addons` that set options ViceX already has, with no code in them: [docs/ADDONS.md](docs/ADDONS.md). The pictures of the vehicles in **Spawn vehicle** come with ViceX, from [rage.tools](https://rage.tools) (MIT). The other pictures beside the menu are taken by your ViceX in your own game, stay in `mods\vicex\pictures`, and go nowhere.
 
 ### VI:MP and other multiplayer
 
@@ -121,7 +122,7 @@ ViceX is for story mode only. In a game on a [VI:MP](https://vimp.app/) server V
 ### Instalar (español)
 
 1. Descarga `ViceX-<versión>.zip` de las [releases de ViceX](https://github.com/DracoZs/ViceX/releases) (la misma descarga oficial está en GTA Hub) y extrae todo el zip. (En Linux, con PengVIn, hay una versión de prueba aparte: `ViceX-PengVIn-<versión>.zip`. Nosotros solo tenemos Windows y no hemos podido probarla; si la usas, cuéntanos cómo va.)
-2. Cierra el juego, haz doble clic en **`install.bat`** y elige tu build: **[1] LarpCity (larp) o LarpMoreBetter**, **[2] darner**, **[3] Tequila**, **[4] DarlingLucia**, **[5] victory-bogdy** o **[6] vodka-continued** (que también busca VODKA). La busca en el PC y pregunta antes de cambiar nada; con **[7]** arrastras a la ventana el archivo con el que abres el juego. Comprueba cada archivo, guarda lo que sustituye en `ViceX-backup` y conserva tus ajustes.
+2. Cierra el juego, haz doble clic en **`install.bat`** y elige tu build: **[1] LarpCity (larp) o LarpMoreBetter**, **[2] darner**, **[3] Tequila**, **[4] DarlingLucia**, **[5] victory-bogdy**, **[6] vodka-continued** (que también busca VODKA), **[7] VIctory Suspect**, **[8] CoroQ**, **[9] Kelvaroq** o **[M] Mandy**. La busca en el PC y pregunta antes de cambiar nada; con **[F]** arrastras a la ventana el archivo con el que abres el juego. Comprueba cada archivo, guarda lo que sustituye en `ViceX-backup` y conserva tus ajustes. En CoroQ, la primera vez, activa después `vicex.dll` en la pestaña **Mods** de la página del juego; en Kelvaroq, en **Mods**, en la columna izquierda.
 3. Abre el juego como siempre y pulsa <kbd>F4</kbd>.
 
 **`update.bat`** busca una versión nueva y solo la descarga si aceptas; la comprueba con su `SHA256SUMS.txt`. **`install.bat /restore`** vuelve a la versión anterior y **`install.bat /remove`** quita ViceX. El launcher de ViceX (2.x) ya no hace falta: ciérralo. Haz antes una copia de tus partidas: algunas opciones pueden congelar el juego, y Make it mine cambia tu partida.
@@ -136,12 +137,14 @@ ViceX is for story mode only. In a game on a [VI:MP](https://vimp.app/) server V
 | Number pad <kbd>5</kbd> / <kbd>0</kbd> | Select / back |
 | <kbd>F</kbd> | Pin the selected option to Favorites |
 | <kbd>K</kbd> | Give the selected option a key of its own: press the key next (<kbd>Backspace</kbd> for none). It works with the menu closed; Settings › Shortcut keys lists them |
-| Gamepad: RB + D-pad right | Opens the menu; the D-pad, A, B and X work it (Settings › Gamepad open changes it to LB + RB, LS + RS, which is both sticks pressed in, or Off: RB + D-pad right also switches character in darner, larp and Vodka) |
+| Gamepad: RB + D-pad right | Opens the menu; the D-pad, A, B and X work it. On a PS4 or PS5 controller: R1 + D-pad right, then cross, circle and square (Settings › Gamepad open changes it to LB + RB, LS + RS, which is both sticks pressed in, or Off: RB + D-pad right also switches character in darner, larp and Vodka) |
 | <kbd>Ctrl</kbd> or <kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>9</kbd> | Runs favorite 1 to 9 without opening the menu, once Settings › Favorite shortcuts is on (off by default) |
 
 The arrow keys, <kbd>Enter</kbd> and <kbd>Backspace</kbd> work too, but darner also passes them to the game (as the D-pad, A and B), and <kbd>F</kbd> as Y. The number pad doesn't reach the game, so it's the better choice while you play. darner and larp keep <kbd>F5</kbd>–<kbd>F10</kbd> for themselves (<kbd>F5</kbd> switches their on-foot keys, <kbd>F10</kbd> opens their settings), and darner <kbd>F1</kbd>–<kbd>F3</kbd> too. VODKA does the same with <kbd>F5</kbd> (on foot), <kbd>F6</kbd> (cursor lock), <kbd>F8</kbd> (vehicle auto-center), <kbd>F9</kbd> (its overlay) and <kbd>F10</kbd> (its settings), so leave the menu on <kbd>F4</kbd> there.
 
-With a controller, the host's trainer page keeps the D-pad, A, B, LB and RB from the game while the menu is open, so they only move the menu. larp's `bin\launch.ps1` turns it on (`LARP_TRAINER=1`, since larp 1.3). For darner, the page needs `DARNER_TRAINER=1` in darner's environment. Set it once with `setx DARNER_TRAINER 1` and open darner from a new window; with darner's FULL zip, add `$env:DARNER_TRAINER = '1'` to `Darner\bin\launch.ps1` instead, after the lines that clear the `DARNER_*` variables. VODKA, Tequila, DarlingLucia and victory-bogdy have no trainer page: there, and in larp and LarpMoreBetter without `LARP_TRAINER=1`, ViceX itself keeps the same buttons from the game, by holding back what the program reads from the Xbox controllers (XInput) while the menu is open. A PlayStation controller the program reads directly isn't held, and doesn't move ViceX's menu either.
+With a controller, the host's trainer page keeps the D-pad, A, B, LB and RB from the game while the menu is open, so they only move the menu. larp's `bin\launch.ps1` turns it on (`LARP_TRAINER=1`, since larp 1.3). For darner, the page needs `DARNER_TRAINER=1` in darner's environment. Set it once with `setx DARNER_TRAINER 1` and open darner from a new window; with darner's FULL zip, add `$env:DARNER_TRAINER = '1'` to `Darner\bin\launch.ps1` instead, after the lines that clear the `DARNER_*` variables. VODKA, Tequila, DarlingLucia, victory-bogdy, CoroQ and Kelvaroq have no trainer page: there, in larp and LarpMoreBetter without `LARP_TRAINER=1`, in VIctory Suspect without `SUSPECT_TRAINER=1`, and in Mandy without `LEONIDA_TRAINER=1`, ViceX itself keeps the same buttons from the game while the menu is open, whichever way the program reads the controller: XInput, SDL or, for PlayStation ones, the device itself.
+
+Xbox controllers and PS4 and PS5 ones work by cable and by Bluetooth, with nothing else to install. ViceX reads PlayStation controllers from the device, without changing anything on them, and several controllers count as one. If DS4Windows or Steam Input already makes yours an Xbox one, that works as before.
 
 Time and the rest of World show only once ViceX has found the game's clock, and they need a story loaded: before that, `vicex.log` says so.
 
@@ -149,7 +152,9 @@ Time and the rest of World show only once ViceX has found the game's clock, and 
 
 ViceX has been tried in the game in VODKA, LarpCity, darner, LarpMoreBetter, Tequila, DarlingLucia and victory-bogdy. The longest session was about four hours in VODKA without a crash (2026-12-18), with God mode, Repair, Weather, Time, Infinite ammo, No reload, No recoil and Unlimited special ability. Tried before, with 1.x: Never wanted, Wanted level, Heal and armor, Spawn vehicle, Freeze time, paint, rain, both launches, Spawn person, a bodyguard, No key needed, Landmarks, Give all weapons, the speedometer and the FPS counter. Say on [Discord](https://discord.gg/DhajENR5vJ) which options work for you.
 
-Players say the menu doesn't open in larp 1.4 rc1; that isn't solved. Darner's **Native** start is supported since 2.1.1, but we haven't tried it there yet; with 2.1.0, or if an option is missing, start the game as **Classic** in darner's F1 menu. The loader and the menu are also tested on Windows on every push (see [Building](#building)). [docs/PORTING.md](docs/PORTING.md) says how each option works and what can't be done yet. Every option, with its help line: [docs/FEATURES.md](docs/FEATURES.md) ([français](docs/FEATURES.fr.md), [español](docs/FEATURES.es.md), [русский](docs/FEATURES.ru.md), [中文](docs/FEATURES.zh.md), [Deutsch](docs/FEATURES.de.md)).
+Before 2.2.0, a test used the options one after another in LarpMoreBetter 0.8.1: 700 tries without a crash. That says nothing broke, not that each one looks right, and options that change your save were left out.
+
+Players say the menu doesn't open in larp 1.4 rc1; that isn't solved. Darner has only its **Native** engine since v2026.12.25.01: it needs ViceX 2.1.1 or later, and we haven't tried ViceX in it yet. The loader and the menu are also tested on Windows on every push (see [Building](#building)). [docs/PORTING.md](docs/PORTING.md) says how each option works and what can't be done yet. Every option, with its help line: [docs/FEATURES.md](docs/FEATURES.md) ([français](docs/FEATURES.fr.md), [español](docs/FEATURES.es.md), [русский](docs/FEATURES.ru.md), [中文](docs/FEATURES.zh.md), [Deutsch](docs/FEATURES.de.md)).
 
 ## How it works
 
@@ -165,16 +170,21 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 darner and larp are separate programs that run GTA VI's Xbox Series build (`game_scarlett_master.exe`, version 1.0.2.1) on Windows. VODKA (by skuza, NVIDIA RTX cards only; its author ended it on 2026-12-24) is a fork of larp with its own launcher, `vodka-launcher.exe`, and installer: you start the game there, and it loads ViceX from `mods` beside `vodka.exe`. **vodka-continued** (by ClemEsBot1) carries VODKA on under its own name, and loads mods the same way, from `mods` beside `vodka-continued.exe`; ViceX treats it as VODKA. None of them is part of ViceX and each has its own terms; you need your own copy of the game. ViceX doesn't include, change or download any of the game's or the host's files.
 
-### The four newer builds
+### Other builds made from larp
 
-Also made from larp, each with its own terms. ViceX has been tried in the game in all four; if something fails in yours, tell us.
+Each has its own terms. ViceX has been tried in the game in LarpMoreBetter, Tequila, DarlingLucia and victory-bogdy. **VIctory Suspect, CoroQ, Kelvaroq and Mandy are new in 2.2.0 and we haven't tried ViceX in the game there yet**: what's below comes from their public code. If something fails in yours, tell us.
 
 | Build | Where `install.bat` puts ViceX | Good to know |
 |---|---|---|
-| [LarpMoreBetter](https://github.com/larp-more-better/larp-more-better) | `mods` beside its `bin` folder | It uses <kbd>F2</kbd>, <kbd>F9</kbd> and <kbd>F10</kbd>; ViceX's <kbd>F2</kbd> (Prompts) can be changed in Settings › Keys |
+| [LarpMoreBetter](https://github.com/larp-more-better/larp-more-better) | `mods` beside `larp-launcher.exe` | 0.9 and later (without a `bin` folder) need ViceX 2.2.0. Tried in the game in 0.9.1, 41 tries without a crash. It uses <kbd>F2</kbd>, <kbd>F9</kbd> and <kbd>F10</kbd>; ViceX's <kbd>F2</kbd> (Prompts) can be changed in Settings › Keys |
 | [Tequila](https://github.com/neon-agi/tequila) | `runner\mods` in its folder | `TEQUILA_NO_MODS=1` turns its mods off |
-| [DarlingLucia](https://github.com/Praisser/DarlingLucia) | `%LOCALAPPDATA%\DarlingLucia\Mods`, or `Mods` in the data folder picked in its launcher | Its launcher keeps mods off and has no button for it: `install.bat` sets `allowNativeMods` to true in `launcher-settings.json`, saving the old file first. That lets every mod in the folder load. It replaces some of the game's own functions; ViceX leaves those alone, so a saved weapon may come back without one of its parts |
+| [DarlingLucia](https://github.com/Praisser/DarlingLucia) | `%LOCALAPPDATA%\DarlingLucia\Mods`, or `Mods` in the data folder picked in its launcher; `Data\Mods` in its portable copy | Its launcher keeps mods off and has no button for it: `install.bat` sets `allowNativeMods` to true in `launcher-settings.json`, saving the old file first. That lets every mod in the folder load. It replaces some of the game's own functions; ViceX leaves those alone, so a saved weapon may come back without one of its parts |
 | victory-bogdy (on [Radicle](https://radicle.network/nodes/oak.radicle.garden/rad%3AzAcnoYcDAjaT2pVwiEwrtdHZ2DRk)) | `mods` beside `victory-amd.exe`, in the engine version you choose | Each engine version has its own folder: run `install.bat` again after it updates. ViceX's FPS counter has no rate to show unless the engine runs with `BOGDY_TITLE_COUNTERS=1` |
+| victory-bogdy's edition for NVIDIA cards | `%LOCALAPPDATA%\Bogdy\mods`, for every version | New in 2.2.0, and **we haven't tried ViceX in the game there yet**. It's made from CoroQ and **starts only the mods you switch on**: the first time, open **Mods** in victory-bogdy's launcher and switch `vicex.dll` on |
+| [VIctory Suspect](https://github.com/DKSus17/Suspect) | `%LOCALAPPDATA%\VIctorySuspect\mods`, for every engine version | Nothing to turn on. It comes with a menu of its own, on <kbd>Insert</kbd>; ViceX's stays on <kbd>F4</kbd>. While its before/after comparison is open it uses <kbd>F3</kbd>, ViceX's quick wheel |
+| [CoroQ](https://coroq.app) | `%LOCALAPPDATA%\Coroq\mods` | **It starts only the mods you switch on**: the first time, open the game's page in CoroQ, then its **Mods** tab, and switch `vicex.dll` on. `install.bat` doesn't do it for you. Its window shows no frame rate, so ViceX's FPS counter has none to show |
+| [Kelvaroq](https://github.com/fablinoo/kelvaroq) | `%LOCALAPPDATA%\Kelvaroq\mods` | CoroQ is made from it, and it works the same way: the first time, open **Mods** in its left column, click **Refresh**, and switch `vicex.dll` on. No frame rate for ViceX's FPS counter either |
+| [Mandy](https://git.getmandy.ch/Mandy/Mandy) | `mods` beside `leonida.exe` (`C:\Mandy\mods` if you left its place as it was) | Nothing to turn on. **ViceX opens with <kbd>F9</kbd> there**, and its quick wheel with <kbd>F11</kbd>, because <kbd>F3</kbd> and <kbd>F4</kbd> are Mandy's own; Settings › Keys changes them. It works with the Classic engine; the experimental native one loads mods from Mandy 2.2.2 on, and **we haven't tested ViceX with it yet**. In its **Online** ViceX turns itself off until you start the game again |
 
 ### PengVIn (Linux)
 

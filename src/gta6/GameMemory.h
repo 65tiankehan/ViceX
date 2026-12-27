@@ -3,8 +3,9 @@
 //
 // The host maps GTA VI as a DLL named <host>-image-<hash>.dll, after it has
 // loaded the mods, so the image may not be there yet when ViceX starts.
-// In Darner Native the game is the process's own program instead: the same
-// code at the same places, there before the mods are.
+// In a native engine (Darner's, Mandy's, LarpMoreBetter's) the game is the
+// process's own program instead: the same code at the same places, there
+// before the mods are.
 // Reads and writes ask Windows about the pages first, skip guarded ones (the
 // host guards some memory to see the game's writes) and fail instead of
 // faulting. GameMemory.cpp says how that stays off the game's frames.
@@ -19,7 +20,7 @@ namespace vicex::gta6 {
 struct GameImage {
     std::uintptr_t base = 0;
     std::uint32_t size = 0;
-    bool program = false;  // the process's own exe (Darner Native)
+    bool program = false;  // the process's own exe (a native engine)
 };
 
 struct ImageSection {
@@ -36,8 +37,8 @@ struct ImageSection {
 bool IsGameImageName(const wchar_t* module);
 
 // The biggest module of that name, of at least minBytes: the game is by far
-// the biggest of them. Without one, the process's exe where Darner Native
-// runs in it.
+// the biggest of them. Without one, the process's exe where a native engine
+// (ImportSlots.h) runs in it.
 bool FindGameImage(std::uint32_t minBytes, GameImage& image);
 
 // The image's sections, from its headers. Empty when they can't be read.

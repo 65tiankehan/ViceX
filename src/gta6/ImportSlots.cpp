@@ -40,10 +40,21 @@ std::size_t ScanGuarded(void** from, std::size_t count, const void* value, void*
 
 std::vector<HMODULE> HostModules() {
     std::vector<HMODULE> modules;
-    for (const HMODULE module : {GetModuleHandleW(nullptr), DarnerNative()}) {
+    for (const HMODULE module : {GetModuleHandleW(nullptr), NativeHost()}) {
         if (module != nullptr) modules.push_back(module);
     }
     return modules;
+}
+
+bool InHostModule(std::uintptr_t address) {
+    HMODULE in = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<const wchar_t*>(address), &in)) {
+        return false;
+    }
+    // In a native engine the process's exe is the game, not the host.
+    if (const HMODULE native = NativeHost()) return in == native || in == GetModuleHandleW(kNativeBridge);
+    return in == GetModuleHandleW(nullptr);
 }
 
 std::vector<ImportSlot> FindImportSlots(HMODULE module, bool (*isDll)(const char*), const char* function, unsigned ordinal) {

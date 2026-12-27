@@ -20,6 +20,7 @@ endfunction()
 # Core: menu, animations, features. No game code, builds anywhere.
 add_library(vicex_core STATIC
   src/core/AddOns.cpp
+  src/core/AutoTest.cpp
   src/core/Holo.cpp
   src/core/Lang.cpp
   src/core/LangData.cpp
@@ -88,20 +89,23 @@ add_library(vicex_darner_core SHARED
   src/gta6/Gta6GameFun.cpp
   src/gta6/Gta6GameKits.cpp
   src/gta6/Gta6GameTrust.cpp
+  src/gta6/HidPadHold.cpp
   src/gta6/ImportSlots.cpp
   src/gta6/Log.cpp
   src/gta6/MenuKeyBlock.cpp
   src/gta6/MenuSounds.cpp
   src/gta6/Overlay.cpp
+  src/gta6/Pads.cpp
   src/gta6/Probe.cpp
   src/gta6/SaveGuard.cpp
+  src/gta6/SdlPadHold.cpp
   src/gta6/TextPrompt.cpp
   src/gta6/ViceHookBridge.cpp
   src/gta6/Watch.cpp
   src/gta6/XInputPadHold.cpp
 )
 target_compile_definitions(vicex_darner_core PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
-target_link_libraries(vicex_darner_core PRIVATE vicex_core gdiplus gdi32 user32 winmm)
+target_link_libraries(vicex_darner_core PRIVATE vicex_core gdiplus gdi32 user32 winmm ole32 hid cfgmgr32)
 vicex_warnings(vicex_darner_core)
 set_target_properties(vicex_darner_core PROPERTIES
   OUTPUT_NAME "vicex_core"
@@ -182,6 +186,14 @@ if(VICEX_BUILD_TESTS)
   vicex_warnings(native_test)
   add_dependencies(native_test darner_fake_native)
   add_test(NAME native COMMAND native_test $<TARGET_FILE:darner_fake_native>)
+  # The same for Mandy's native engine, whose library is leonida_native.dll.
+  add_custom_command(TARGET darner_fake_native POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                     $<TARGET_FILE:darner_fake_native> $<TARGET_FILE_DIR:darner_fake_native>/leonida_native.dll)
+  add_test(NAME native_mandy COMMAND native_test $<TARGET_FILE_DIR:darner_fake_native>/leonida_native.dll)
+  # And LarpMoreBetter's (0.9 on), whose library is larp_runtime.dll.
+  add_custom_command(TARGET darner_fake_native POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                     $<TARGET_FILE:darner_fake_native> $<TARGET_FILE_DIR:darner_fake_native>/larp_runtime.dll)
+  add_test(NAME native_larp COMMAND native_test $<TARGET_FILE_DIR:darner_fake_native>/larp_runtime.dll)
 
   # The player against stand-ins in the test's own process (tests/player_test.cpp).
   add_executable(player_test tests/player_test.cpp src/gta6/GamePlayer.cpp src/gta6/GameMemory.cpp)
@@ -193,7 +205,7 @@ if(VICEX_BUILD_TESTS)
   # The game actions: places by their patterns, natives by their handlers, names' hashes (tests/actions_test.cpp).
   add_executable(actions_test tests/actions_test.cpp src/gta6/GameActions.cpp src/gta6/GameActionsDirect.cpp src/gta6/GameActionsExtras.cpp
     src/gta6/GameActionsMore.cpp src/gta6/GameActionsScenes.cpp src/gta6/GameTraining.cpp src/gta6/GameWeaponParts.cpp
-    src/gta6/GameDirect.cpp src/gta6/GameMemory.cpp src/gta6/ViceHookBridge.cpp)
+    src/gta6/GameDirect.cpp src/gta6/GameMemory.cpp src/gta6/ImportSlots.cpp src/gta6/ViceHookBridge.cpp)
   target_include_directories(actions_test PRIVATE src)
   target_compile_definitions(actions_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
   vicex_warnings(actions_test)
@@ -206,17 +218,28 @@ if(VICEX_BUILD_TESTS)
   vicex_warnings(watch_test)
   add_test(NAME watch COMMAND watch_test)
 
+  # The controllers: PlayStation reports, and the holds on SDL's table and on
+  # the test's own imports (tests/pads_test.cpp).
+  add_executable(pads_test tests/pads_test.cpp src/gta6/Pads.cpp src/gta6/HidPadHold.cpp src/gta6/SdlPadHold.cpp
+                 src/gta6/ImportSlots.cpp src/gta6/Log.cpp)
+  target_include_directories(pads_test PRIVATE src)
+  target_compile_definitions(pads_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+  target_link_libraries(pads_test PRIVATE hid cfgmgr32)
+  vicex_warnings(pads_test)
+  add_test(NAME pads COMMAND pads_test)
+
   # ViceX's window stays over the game's (tests/overlay_test.cpp).
   add_executable(overlay_test tests/overlay_test.cpp src/gta6/Overlay.cpp src/gta6/Log.cpp)
   target_include_directories(overlay_test PRIVATE src)
   target_compile_definitions(overlay_test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
-  target_link_libraries(overlay_test PRIVATE user32 gdi32 gdiplus)
+  target_link_libraries(overlay_test PRIVATE user32 gdi32 gdiplus ole32)
   vicex_warnings(overlay_test)
   add_test(NAME overlay COMMAND overlay_test)
 
   # The .bat install end to end, against stand-in game folders (tests/installer_integration.mjs).
   find_program(VICEX_NODE_EXE NAMES node)
   if(VICEX_NODE_EXE)
+    add_test(NAME autotest_report COMMAND ${VICEX_NODE_EXE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/autotest_report.mjs")
     add_test(NAME installer_integration
              COMMAND ${VICEX_NODE_EXE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_integration.mjs"
                      "${CMAKE_BINARY_DIR}")

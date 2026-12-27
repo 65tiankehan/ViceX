@@ -8,6 +8,7 @@
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace vicex::gta6 {
 
@@ -16,6 +17,7 @@ namespace {
 using XInputGetStateFn = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
 
 XInputGetStateFn g_original = nullptr;
+XInputGetStateFn g_originalEx = nullptr;
 
 // The host's import slots pointed at the hook, put back on unload (see
 // MenuKeyBlock.cpp: a slot left pointing into an unloaded vicex_core.dll
@@ -44,21 +46,21 @@ bool IsXInputDll(const char* name) {
 }
 
 // The hosts import XInputGetState by name; the Windows SDK's xinput.lib
-// imports it as ordinal 2. Ordinal 100 is XInputGetStateEx, which
-// they don't import, and it's left alone.
+// imports it as ordinal 2. Ordinal 100 is XInputGetStateEx, which has no name
+// and nobody imports: CoroQ and those like it look it up in xinput1_4.dll (InstallKept).
 constexpr unsigned kXInputGetStateOrdinal = 2;
+constexpr WORD kXInputGetStateExOrdinal = 100;
 
 }  // namespace
 
 std::atomic<unsigned long long> XInputPadHold::asked_{0};
 
-XInputPadHold::XInputPadHold(bool install) {
+XInputPadHold::XInputPadHold(bool install, bool keptToo) : lookForKept_(install && keptToo) {
     if (install) Install();
 }
 
 XInputPadHold::~XInputPadHold() {
     asked_.store(0, std::memory_order_release);
-    if (g_original == nullptr) return;
     for (int i = 0; i < g_slotCount; ++i) PointSlot(g_slots[i].at, g_slots[i].before);
     if (g_slotCount > 0) {
         log::Write("Controller: the host's XInputGetState given back");
@@ -67,7 +69,14 @@ XInputPadHold::~XInputPadHold() {
     g_slotCount = 0;
 }
 
+bool XInputPadHold::Holding() {
+    const unsigned long long asked = asked_.load(std::memory_order_acquire);
+    return asked != 0 && GetTickCount64() - asked < kHoldMs;
+}
+
 void XInputPadHold::MenuOpenThisFrame() {
+    // Once each time the menu opens: the host may start using it at any moment, or never.
+    if (lookForKept_ && !Holding()) lookForKept_ = !InstallKept();
     if (g_slotCount > 0) asked_.store(GetTickCount64(), std::memory_order_release);
 }
 
@@ -75,19 +84,27 @@ bool XInputPadHold::Installed() const { return g_slotCount > 0; }
 
 unsigned long __stdcall XInputPadHold::HookedXInputGetState(unsigned long user, void* state) {
     if (g_original == nullptr) return ERROR_DEVICE_NOT_CONNECTED;
-    auto* const pad = static_cast<XINPUT_STATE*>(state);
-    const DWORD result = g_original(user, pad);
-    if (result != ERROR_SUCCESS || pad == nullptr || user >= XUSER_MAX_COUNT) return result;
-    const unsigned long long asked = asked_.load(std::memory_order_acquire);
-    const bool holding = asked != 0 && GetTickCount64() - asked < kHoldMs;
-    std::uint16_t sticky = g_sticky[user].load(std::memory_order_relaxed);
-    pad->Gamepad.wButtons = PadButtonsForGame(pad->Gamepad.wButtons, holding, sticky);
-    g_sticky[user].store(sticky, std::memory_order_relaxed);
+    const DWORD result = g_original(user, static_cast<XINPUT_STATE*>(state));
+    if (result == ERROR_SUCCESS) TakeButtons(user, state);
     return result;
 }
 
-bool XInputPadHold::Hook(void** slot) {
-    void* const hook = reinterpret_cast<void*>(&HookedXInputGetState);
+unsigned long __stdcall XInputPadHold::HookedXInputGetStateEx(unsigned long user, void* state) {
+    if (g_originalEx == nullptr) return ERROR_DEVICE_NOT_CONNECTED;
+    const DWORD result = g_originalEx(user, static_cast<XINPUT_STATE*>(state));
+    if (result == ERROR_SUCCESS) TakeButtons(user, state);
+    return result;
+}
+
+void XInputPadHold::TakeButtons(unsigned long user, void* state) {
+    auto* const pad = static_cast<XINPUT_STATE*>(state);
+    if (pad == nullptr || user >= XUSER_MAX_COUNT) return;
+    std::uint16_t sticky = g_sticky[user].load(std::memory_order_relaxed);
+    pad->Gamepad.wButtons = PadButtonsForGame(pad->Gamepad.wButtons, Holding(), sticky);
+    g_sticky[user].store(sticky, std::memory_order_relaxed);
+}
+
+bool XInputPadHold::Hook(void** slot, void* hook) {
     if (*slot == hook || g_slotCount >= kMostSlots) return false;
     g_slots[g_slotCount] = {slot, *slot};
     if (!PointSlot(slot, hook)) return false;
@@ -111,12 +128,33 @@ void XInputPadHold::Install() {
                     g_original = reinterpret_cast<XInputGetStateFn>(GetProcAddress(xinput, "XInputGetState"));
                 }
             }
-            if (g_original != nullptr && Hook(slot.at)) ++patched;
+            if (g_original != nullptr && Hook(slot.at, reinterpret_cast<void*>(&HookedXInputGetState))) ++patched;
         }
     }
     log::Write(patched > 0 ? "Controller: " + std::to_string(patched) +
                                  " XInputGetState slot(s) of the host hooked; the menu's buttons stay away from the game while it's open"
                            : "Controller: the host's XInputGetState import wasn't found; the game also sees the menu's buttons");
+}
+
+bool XInputPadHold::InstallKept() {
+    const HMODULE xinput = GetModuleHandleW(L"xinput1_4.dll");
+    if (xinput == nullptr) return false;  // not loaded yet
+    void* const real = reinterpret_cast<void*>(GetProcAddress(xinput, MAKEINTRESOURCEA(kXInputGetStateExOrdinal)));
+    if (real == nullptr) return false;
+    std::vector<void**> cells;
+    for (const HMODULE module : HostModules()) {
+        for (void** cell : FindKeptPointers(module, real, kMostSlots)) cells.push_back(cell);
+    }
+    if (cells.empty()) return false;
+    // Only now: before the search it would be one more address to find, where ViceX is part of the program (the tests).
+    g_originalEx = reinterpret_cast<XInputGetStateFn>(real);
+    int patched = 0;
+    for (void** cell : cells) {
+        if (Hook(cell, reinterpret_cast<void*>(&HookedXInputGetStateEx))) ++patched;
+    }
+    if (patched == 0) return false;
+    log::Write("Controller: the XInputGetStateEx the host keeps goes through ViceX too");
+    return true;
 }
 
 }  // namespace vicex::gta6

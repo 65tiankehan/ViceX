@@ -1,8 +1,9 @@
-// Darner Native: the game is the process's own exe and darner_native.dll
-// stands for the host. Here this test is the "game" and
+// The native engines (Darner's, Mandy's, LarpMoreBetter's): the game is the process's own exe
+// and darner_native.dll, leonida_native.dll or larp_runtime.dll stands for the host. Here this test is the "game" and
 // darner_fake_native.cpp the library.
 //
-// Run from build\: native_test native\darner_native.dll
+// Run from build\: native_test native\darner_native.dll, and again with a
+// copy of it called leonida_native.dll and one called larp_runtime.dll
 #include "gta6/GameMemory.h"
 #include "gta6/Host.h"
 #include "gta6/ImportSlots.h"
@@ -65,7 +66,7 @@ int wmain(int argc, wchar_t** argv) {
 
     constexpr std::uint32_t kSmall = 0x1000;
     GameImage image;
-    Check(DarnerNative() == nullptr && !FindGameImage(kSmall, image), "without Darner Native's library, the exe isn't taken for the game");
+    Check(NativeHost() == nullptr && !FindGameImage(kSmall, image), "without a native engine's library, the exe isn't taken for the game");
     const std::vector<UINT> all{WM_KEYDOWN, WM_KEYUP, WM_KEYDOWN}, held{WM_NULL, WM_KEYUP, WM_KEYDOWN};
     const HWND window = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, nullptr, nullptr);
     Check(window != nullptr, "a window that stays hidden");
@@ -76,7 +77,7 @@ int wmain(int argc, wchar_t** argv) {
     }
 
     const HMODULE library = LoadLibraryW(std::filesystem::absolute(argv[1]).c_str());
-    Check(library != nullptr && DarnerNative() == library, "the stand-in library loads");
+    Check(library != nullptr && NativeHost() == library, "the stand-in library loads");
     if (library == nullptr) return 1;
     const auto cells = reinterpret_cast<CellsFn>(reinterpret_cast<void*>(GetProcAddress(library, "fake_cells")));
     const auto lookUp = reinterpret_cast<PlainFn>(reinterpret_cast<void*>(GetProcAddress(library, "fake_look_up")));
@@ -88,6 +89,7 @@ int wmain(int argc, wchar_t** argv) {
 
     Check(FindGameImage(kSmall, image) && image.program && image.base == reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)),
           "with it, the game is the process's exe");
+    if (image.base == 0) return 1;  // the rest reads it
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image.base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(image.base + static_cast<std::uint32_t>(dos->e_lfanew));
     Check(image.size == nt->OptionalHeader.SizeOfImage && !ReadSections(image).empty(), "as big as its header says, and its sections are read");
@@ -100,13 +102,27 @@ int wmain(int argc, wchar_t** argv) {
         VirtualProtect(size, sizeof(*size), PAGE_READWRITE, &before);
         *size = sections.back().rva;
         GameImage smaller;
-        Check(FindGameImage(kSmall, smaller) && smaller.size == sections.back().rva && ReadSections(smaller).size() == sections.size() - 1,
+        const bool found = FindGameImage(kSmall, smaller);
+        if (!found) std::printf("not found, Windows error %lu\n", GetLastError());
+        Check(found && smaller.size == sections.back().rva && ReadSections(smaller).size() == sections.size() - 1,
               "sections behind the size in the header are left out");
         *size = whole;
         VirtualProtect(size, sizeof(*size), before, &before);
     }
     Check(!FindGameImage(1u << 30, image) && image.base == 0, "an exe too small for the game isn't it");
     Check(HoldsPadOnImport(Host::Darner, false, true) && !HoldsPadOnImport(Host::Darner, false), "Darner's pad is held on the import only in Native");
+
+    // Whose code a jump in the game may lead to: the library's or its bridge's, not the exe's, which is the game.
+    const auto inside = [](HMODULE module) { return InHostModule(reinterpret_cast<std::uintptr_t>(module) + 0x1000); };
+    Check(inside(library) && !inside(GetModuleHandleW(nullptr)) && !inside(GetModuleHandleW(L"kernel32.dll")), "the library's code is the host's, the exe's isn't");
+    {
+        const auto bridgePath = folder / kNativeBridge;
+        std::filesystem::copy_file(std::filesystem::absolute(argv[1]), bridgePath, std::filesystem::copy_options::overwrite_existing);
+        const HMODULE bridge = LoadLibraryW(bridgePath.c_str());
+        Check(bridge != nullptr && inside(bridge) && NativeHost() == library, "and so is its bridge's");
+        if (bridge != nullptr) FreeLibrary(bridge);
+        std::filesystem::remove(bridgePath);
+    }
 
     const Cells before = now();
     {

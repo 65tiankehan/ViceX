@@ -6,10 +6,14 @@
 //   actions_test
 #include <windows.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -18,6 +22,10 @@
 #include "gta6/SavedLists.h"
 #include "gta6/SceneFile.h"
 #include "gta6/GameActions.h"
+#include "gta6/HostJump.h"
+#include "gta6/ImportSlots.h"
+#include "gta6/PicturePack.h"
+#include "gta6/ScriptStub.h"
 #include "gta6/TrackerWork.h"
 #include "gta6/Upright.h"
 
@@ -30,6 +38,7 @@ void Check(bool ok, const char* what) {
     if (!ok) ++g_failures;
 }
 
+using vicex::gta6::PicturePack;
 using vicex::gta6::TrackerWork;
 using vicex::gta6::ErrorBlockHash;
 using vicex::gta6::HandlerLock;
@@ -544,6 +553,134 @@ void ScriptPaths() {
     Check(ChooseScriptPath(false, 0xE9, true) == ScriptPath::ViceHook, "a detoured handler and ViceHook's calls: ViceHook's script");
     Check(ChooseScriptPath(false, 0xE9, false) == ScriptPath::None, "a detoured handler without ViceHook: neither");
     Check(ChooseScriptPath(false, 0x48, true) == ScriptPath::None, "a handler that's just different: neither, even with ViceHook");
+}
+
+// What LarpMoreBetter does to two of the game's functions (HostJump.h), on code written here and run.
+bool g_hostIsHere = true;
+int g_viceX = 0, g_host = 0;
+bool FakeHost(std::uintptr_t) { return g_hostIsHere; }
+void FakeViceX() { ++g_viceX; }
+void Absolute(std::uint8_t* at, std::uintptr_t to) {
+    const std::uint8_t jump[] = {0xFF, 0x25, 0, 0, 0, 0};
+    std::memcpy(at, jump, sizeof(jump));
+    std::memcpy(at + sizeof(jump), &to, sizeof(to));
+}
+void Relative(std::uint8_t* at, const std::uint8_t* to) {
+    const auto rel = static_cast<std::int32_t>(to - (at + 5));
+    at[0] = 0xE9;
+    std::memcpy(at + 1, &rel, sizeof(rel));
+}
+using HandlerFn = int (*)(int*);
+HandlerFn g_gameHandler = nullptr;
+int HostHandler(int* argument) {
+    ++g_host;
+    return g_gameHandler(argument);
+}
+
+void HostJumps() {
+    using namespace vicex::gta6;
+    auto* const m = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, 0x4000, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (m == nullptr) return Check(false, "memory for the test");
+    // The game's handler: its start, mov eax,[rcx]; add eax,100; add rsp,30h; pop rbx; pop rdi; pop rsi; ret
+    const std::uint8_t rest[] = {0x8B, 0x01, 0x83, 0xC0, 0x64, 0x48, 0x83, 0xC4, 0x30, 0x5B, 0x5F, 0x5E, 0xC3};
+    std::uint8_t* const site = m + 0x100;
+    std::memcpy(site, kPlayerPedStart, sizeof(kPlayerPedStart));
+    std::memcpy(site + sizeof(kPlayerPedStart), rest, sizeof(rest));
+    const auto call = [&](std::uint8_t* at) {
+        int argument = 7;
+        return reinterpret_cast<HandlerFn>(at)(&argument);
+    };
+    Check(call(site) == 107, "the game's handler as it is");
+    Check(ReadJump(reinterpret_cast<std::uintptr_t>(site)).first == 0, "no jump on it");
+
+    // ViceX's stub in front of the game's own.
+    std::uint8_t* const stub = m + 0x1000;
+    const auto slot = [&](std::size_t at, std::uintptr_t value) { std::memcpy(stub + at, &value, sizeof(value)); };
+    WriteScriptStub(stub, false);
+    slot(kScriptCallSlot, reinterpret_cast<std::uintptr_t>(&FakeViceX));
+    slot(kScriptBackSlot, reinterpret_cast<std::uintptr_t>(site) + sizeof(kPlayerPedStart));
+    std::uint8_t mine[8];
+    std::memcpy(mine, site, sizeof(mine));
+    Relative(site, stub);
+    Check(call(site) == 107 && g_viceX == 1, "ViceX's work, then the game's handler");
+    std::memcpy(site, mine, sizeof(mine));
+
+    // The host's detour, as its source writes it: a relay with its address, and a copy of what the jump covers.
+    std::uint8_t* const relay = m + 0x2000;
+    std::uint8_t* const copy = m + 0x2100;
+    Absolute(relay, reinterpret_cast<std::uintptr_t>(&HostHandler));
+    std::memcpy(copy, kPlayerPedStart, sizeof(kPlayerPedStart));
+    Absolute(copy + sizeof(kPlayerPedStart), reinterpret_cast<std::uintptr_t>(site) + sizeof(kPlayerPedStart));
+    g_gameHandler = reinterpret_cast<HandlerFn>(copy);
+    Relative(site, relay);
+    site[5] = site[6] = 0xCC;
+    Check(call(site) == 107 && g_host == 1, "the host's code, then the game's handler");
+    const HostJump jump = ReadJump(reinterpret_cast<std::uintptr_t>(site));
+    Check(jump.first == reinterpret_cast<std::uintptr_t>(relay), "the jump leads to the relay");
+    Check(jump.code == reinterpret_cast<std::uintptr_t>(&HostHandler), "and through it to the host's code");
+    Check(InHostModule(jump.code), "which is in the process's program");
+    Check(!InHostModule(reinterpret_cast<std::uintptr_t>(&GetTickCount64)), "a system library isn't the host");
+    Check(!InHostModule(reinterpret_cast<std::uintptr_t>(relay)), "nor memory no module owns");
+
+    // LarpMoreBetter's native engine keeps that address in a table of its own, before or behind the relay.
+    for (const std::ptrdiff_t cell : {0x800, -0x800}) {
+        const auto host = reinterpret_cast<std::uintptr_t>(&HostHandler);
+        const auto rel = static_cast<std::int32_t>(cell - 6);
+        std::uint8_t* const tableRelay = m + 0x3000;
+        tableRelay[0] = 0xFF;
+        tableRelay[1] = 0x25;
+        std::memcpy(tableRelay + 2, &rel, sizeof(rel));
+        std::memcpy(tableRelay + cell, &host, sizeof(host));
+        std::uint8_t kept[5];
+        std::memcpy(kept, site, sizeof(kept));
+        Relative(site, tableRelay);
+        const HostJump tabled = ReadJump(reinterpret_cast<std::uintptr_t>(site));
+        Check(tabled.first == reinterpret_cast<std::uintptr_t>(tableRelay) && tabled.code == host, "a relay through a table leads to the host's code too");
+        const int hosts = g_host;
+        Check(call(site) == 107 && g_host == hosts + 1, "and it runs");
+        g_host = hosts;
+        std::memcpy(site, kept, sizeof(kept));
+    }
+
+    // ViceX in front of the host.
+    std::memset(stub, 0, 0x100);
+    WriteScriptStub(stub, true);
+    slot(kScriptCallSlot, reinterpret_cast<std::uintptr_t>(&FakeViceX));
+    slot(kScriptBackSlot, jump.first);
+    std::memcpy(mine, site, sizeof(mine));
+    Relative(site, stub);
+    Check(call(site) == 107 && g_viceX == 2 && g_host == 2, "ViceX's work, the host's code, the game's handler, once each");
+    slot(kScriptCallSlot, 0);
+    Check(call(site) == 107 && g_viceX == 2 && g_host == 3, "with ViceX stopped, the host's and the game's");
+    std::memcpy(site, mine, sizeof(mine));
+    Check(call(site) == 107 && g_host == 4, "and the host's jump is back as it was");
+    VirtualFree(m, 0, MEM_RELEASE);
+}
+
+// The functions ViceX calls: the game's own bytes, or the host's jump and the rest of them.
+void HostFunctions() {
+    using namespace vicex::gta6;
+    const direct::FnSpec* spec = nullptr;
+    for (int i = 0; i < direct::kFnCount; ++i) {
+        if (direct::Specs()[i].fn == direct::Fn::LockEnter) spec = &direct::Specs()[i];
+    }
+    if (spec == nullptr) return Check(false, "the lock is in the list");
+    std::vector<std::uint8_t> image(spec->rva + 0x1000, 0);
+    std::uint8_t* const at = image.data() + spec->rva;
+    std::size_t n = 0;
+    for (const char* c = spec->code; *c != '\0'; c += c[2] == ' ' ? 3 : 2) at[n++] = static_cast<std::uint8_t>(std::strtoul(std::string(c, 2).c_str(), nullptr, 16));
+    const GameImage game{reinterpret_cast<std::uintptr_t>(image.data()), static_cast<std::uint32_t>(image.size()), false};
+    direct::Functions f;
+    Check(f.Check(game, &FakeHost) == 1 && f.Has(direct::Fn::LockEnter) && f.Hosts().empty(), "the game's own lock");
+    Relative(at, image.data());
+    std::memset(at + 5, 0xCC, 7);
+    Check(f.Check(game) == 0, "with a jump on it, not without asking whose");
+    Check(f.Check(game, &FakeHost) == 1 && f.Has(direct::Fn::LockEnter) && f.Hosts() == "LockEnter", "the host's: used, and said");
+    g_hostIsHere = false;
+    Check(f.Check(game, &FakeHost) == 0 && f.Missing().find("LockEnter") != std::string::npos, "another mod's: left alone");
+    g_hostIsHere = true;
+    at[12] ^= 1;
+    Check(f.Check(game, &FakeHost) == 0, "a jump before other code: left alone");
 }
 
 void FunctionTable() {
@@ -1128,6 +1265,40 @@ void Trackers() {
     Check(looks <= W::kMostMoving, "a list that keeps changing isn't waited for forever");
 }
 
+// vicex\vehicle-pictures.bin, whole and broken.
+void Pictures() {
+    const auto file = std::filesystem::temp_directory_path() / "vicex-actions-test-pictures.bin";
+    const auto write = [&](std::uint32_t count, std::vector<std::array<std::uint64_t, 3>> entries, const std::string& body, const char* magic = "VXPICS01") {
+        std::ofstream out(file, std::ios::binary);
+        const std::uint32_t none = 0;
+        out.write(magic, 8);
+        out.write(reinterpret_cast<const char*>(&count), 4);
+        out.write(reinterpret_cast<const char*>(&none), 4);
+        for (const auto& e : entries) {
+            const std::uint32_t at = static_cast<std::uint32_t>(e[1]), size = static_cast<std::uint32_t>(e[2]);
+            out.write(reinterpret_cast<const char*>(&e[0]), 8);
+            out.write(reinterpret_cast<const char*>(&at), 4);
+            out.write(reinterpret_cast<const char*>(&size), 4);
+        }
+        out << body;
+    };
+    PicturePack pack;
+    write(2, {{5, 48, 3}, {0xFF00000000000001ull, 51, 2}}, "abcde");
+    const auto text = [&](std::uint64_t key) { const auto b = pack.Read(key); return std::string(b.begin(), b.end()); };
+    Check(pack.Open(file) && pack.Count() == 2 && pack.Has(5) && !pack.Has(6), "the pack's list");
+    Check(text(5) == "abc" && text(0xFF00000000000001ull) == "de" && text(6).empty(), "each picture's own bytes");
+    write(2, {{5, 48, 3}, {6, 51, 3}}, "abcde");
+    Check(!pack.Open(file) && pack.Count() == 0 && !pack.Has(5), "one that ends past the file: none used");
+    write(2, {{6, 48, 3}, {5, 51, 2}}, "abcde");
+    Check(!pack.Open(file), "out of order: none used");
+    write(900000, {{5, 48, 3}}, "abcde");
+    Check(!pack.Open(file), "a count the file can't hold");
+    write(1, {{5, 32, 3}}, "abcde", "JUNKJUNK");
+    Check(!pack.Open(file), "another kind of file");
+    std::filesystem::remove(file);
+    Check(!pack.Open(file) && pack.Read(5).empty(), "no file");
+}
+
 int main() {
     FunctionTable();
     Positions();
@@ -1141,6 +1312,8 @@ int main() {
     Refusals();
     ScriptTasks();
     ScriptPaths();
+    HostJumps();
+    HostFunctions();
     LockRelease();
     Names();
     CrimeStats();
@@ -1157,6 +1330,7 @@ int main() {
     Cruise();
     FlipUpright();
     Trackers();
+    Pictures();
     Autopilot();
     std::printf(g_failures == 0 ? "all passed\n" : "%d failed\n", g_failures);
     return g_failures == 0 ? 0 : 1;

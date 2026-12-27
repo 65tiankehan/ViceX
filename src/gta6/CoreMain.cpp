@@ -18,8 +18,11 @@ using std::min;
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>
 #include <exception>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -33,6 +36,7 @@ using std::min;
 #include "gta6/GameMemory.h"
 #include "gta6/Gta6Game.h"
 #include "gta6/Log.h"
+#include "gta6/Pads.h"
 #include "gta6/Probe.h"
 #include "gta6/SafeStart.h"
 #include "gta6/Watch.h"
@@ -105,28 +109,17 @@ int KeyboardWheelPick() {
     return WheelPlace(x * 32000.0f, y * 32000.0f);
 }
 
-// XInput, loaded when first needed so a PC without it still runs ViceX.
+// The controllers (Pads.h) as the menu's buttons, the quick wheel's direction
+// and the options' button combinations.
 class Gamepad {
 public:
-    ~Gamepad() {
-        if (library_ != nullptr) FreeLibrary(library_);
-    }
+    explicit Gamepad(vicex::gta6::Pads& pads) : pads_(pads) {}
 
     vicex::PadState Read(vicex::PadOpen combo) {
         vicex::PadState pad;
-        if (getState_ == nullptr && !tried_) {
-            tried_ = true;
-            library_ = LoadLibraryW(L"xinput1_4.dll");
-            if (library_ != nullptr) {
-                getState_ = reinterpret_cast<GetState>(GetProcAddress(library_, "XInputGetState"));
-            }
-        }
-        if (getState_ == nullptr) return pad;
-        XINPUT_STATE state{};
-        now_ = {};
-        if (getState_(0, &state) != ERROR_SUCCESS) return pad;
-        now_ = state.Gamepad;
-        const WORD buttons = state.Gamepad.wButtons;
+        pads_.Poll();
+        if (!pads_.Now(now_)) return pad;
+        const WORD buttons = now_.wButtons;
         pad.up = (buttons & XINPUT_GAMEPAD_DPAD_UP) != 0;
         pad.down = (buttons & XINPUT_GAMEPAD_DPAD_DOWN) != 0;
         pad.left = (buttons & XINPUT_GAMEPAD_DPAD_LEFT) != 0;
@@ -148,7 +141,11 @@ public:
     }
 
     // What the last Read saw, for the quick wheel and the option buttons.
-    void Rest() { now_ = {}; shortcutHeld_.clear(); }
+    void Rest() {
+        pads_.Rest();
+        now_ = {};
+        shortcutHeld_.clear();
+    }
     bool WheelHeld(vicex::Trainer::PadWheel combo) const {
         using Wheel = vicex::Trainer::PadWheel;
         const auto both = [this](WORD a, WORD b) { return (now_.wButtons & a) != 0 && (now_.wButtons & b) != 0; };
@@ -187,12 +184,9 @@ public:
     }
 
 private:
+    vicex::gta6::Pads& pads_;
     XINPUT_GAMEPAD now_{};
     std::string shortcutHeld_;
-    using GetState = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
-    HMODULE library_ = nullptr;
-    GetState getState_ = nullptr;
-    bool tried_ = false;
 };
 
 // Favorite shortcuts (Settings > Favorite shortcuts): Ctrl or Alt with 1-9
@@ -302,6 +296,22 @@ private:
     int left_ = 200;
 };
 
+// For developing ViceX: vicex\autotest.txt starts the self-test (core/AutoTest.h), which goes on where autotest.log
+// says the last game ended. tools/dev/autotest.ps1 writes the first in a copy of the game build and reads the second.
+void StartAutoTest(vicex::Trainer& trainer, const std::filesystem::path& folder) {
+    const auto read = [&](const char* name) {
+        std::ifstream file(folder / name, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), {});
+    };
+    std::error_code error;
+    if (!std::filesystem::exists(folder / "autotest.txt", error)) return;
+    log::Write("autotest.txt found: the self-test is on; what it finds goes to vicex\\autotest.log");
+    trainer.StartAutoTest(read("autotest.txt"), read("autotest.log"), [path = folder / "autotest.log"](const std::string& line) {
+        // Closed after each line: it has to be there if the game ends in the next moment.
+        std::ofstream(path, std::ios::binary | std::ios::app) << std::time(nullptr) << '\t' << line << '\n';
+    });
+}
+
 // ---------- The ViceX thread ----------
 
 void Run(std::filesystem::path dataFolder) {
@@ -350,11 +360,12 @@ void Run(std::filesystem::path dataFolder) {
             case vicex::gta6::safe::Why::None:
                 break;
         }
+        StartAutoTest(trainer, dataFolder);
         double playSince = -1.0;
         bool stable = false;
         log::Write("menu built; entering the frame loop");
         vicex::PadInput input;
-        Gamepad gamepad;
+        Gamepad gamepad(game.Controllers());
         FavoriteShortcutKeys shortcuts;
         OptionKeys optionKeys;
         bool promptHeld = false;
@@ -468,6 +479,7 @@ void Run(std::filesystem::path dataFolder) {
                 }
             }
             if (probe) DrawProbeStatus(game.Screen(), probe->Status());
+            DrawProbeStatus(game.Screen(), trainer.AutoTestStatus());
             game.Screen().Present(inFront);
             game.NoteOwnFrame(static_cast<float>(NowMs() - frameStart));
 

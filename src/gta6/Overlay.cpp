@@ -6,6 +6,7 @@
 #include <emmintrin.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -50,8 +51,8 @@ BOOL CALLBACK ConsiderWindow(HWND window, LPARAM data) {
     if (process != GetCurrentProcessId() || window == search.skip || !IsWindowVisible(window)) return TRUE;
     // darner's black backdrop behind a full-screen game is a disabled tool
     // window as big as the screen; its shader preload window is a separate
-    // dialog shown before the game starts, as is Darner Native's while it
-    // prepares: never the game.
+    // dialog shown before the game starts, as are Darner Native's and Mandy's
+    // native engine's while they prepare: never the game.
     if (!IsWindowEnabled(window) || (GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return TRUE;
     wchar_t name[64] = {};
     GetClassNameW(window, name, 64);
@@ -59,6 +60,7 @@ BOOL CALLBACK ConsiderWindow(HWND window, LPARAM data) {
     if (std::wcscmp(name, L"ConsoleWindowClass") == 0 || std::wcscmp(name, L"DarnerBackdrop") == 0 ||
         std::wcscmp(name, L"darner-backdrop") == 0 || std::wcscmp(name, L"DarnerPreload") == 0 ||
         std::wcscmp(name, L"hustler-waiting") == 0 || std::wcscmp(name, L"darner-waiting") == 0 ||
+        std::wcscmp(name, L"leonida-native-waiting") == 0 ||
         std::wcsncmp(name, L"ViceX", 5) == 0) {
         return TRUE;
     }
@@ -203,8 +205,7 @@ float Overlay::AspectRatio() const {
 
 namespace {
 // Premultiplied, the surface's own format, so drawing it needs no conversion.
-std::unique_ptr<gp::Bitmap> ReadImage(const std::filesystem::path& file) {
-    gp::Bitmap source(file.wstring().c_str());
+std::unique_ptr<gp::Bitmap> CopyImage(gp::Bitmap& source) {
     constexpr UINT kMost = 4096;  // a player's file could be anything
     if (source.GetLastStatus() != gp::Ok || source.GetWidth() == 0 || source.GetWidth() > kMost || source.GetHeight() > kMost) return nullptr;
     auto image = std::make_unique<gp::Bitmap>(static_cast<INT>(source.GetWidth()),
@@ -216,20 +217,50 @@ std::unique_ptr<gp::Bitmap> ReadImage(const std::filesystem::path& file) {
     }
     return image;
 }
+
+std::unique_ptr<gp::Bitmap> ReadImage(const std::filesystem::path& file) {
+    gp::Bitmap source(file.wstring().c_str());
+    return CopyImage(source);
+}
+
+std::unique_ptr<gp::Bitmap> ReadImage(const std::vector<std::uint8_t>& bytes) {
+    if (bytes.empty()) return nullptr;
+    const HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes.size());
+    if (memory == nullptr) return nullptr;
+    if (void* to = GlobalLock(memory)) {
+        std::memcpy(to, bytes.data(), bytes.size());
+        GlobalUnlock(memory);
+    }
+    IStream* stream = nullptr;
+    if (CreateStreamOnHGlobal(memory, TRUE, &stream) != S_OK) {  // the stream frees the memory
+        GlobalFree(memory);
+        return nullptr;
+    }
+    std::unique_ptr<gp::Bitmap> image;
+    {
+        gp::Bitmap source(stream);
+        image = CopyImage(source);
+    }
+    stream->Release();
+    return image;
+}
 }  // namespace
 
-int Overlay::LoadImageFile(const std::filesystem::path& file) {
-    auto image = ReadImage(file);
+int Overlay::LoadImageFile(const std::filesystem::path& file) { return Keep(ReadImage(file)); }
+int Overlay::LoadImageBytes(const std::vector<std::uint8_t>& bytes) { return Keep(ReadImage(bytes)); }
+
+int Overlay::Keep(std::unique_ptr<gp::Bitmap> image) {
     if (image == nullptr) return -1;
     images_.push_back(std::move(image));
     lights_.push_back(false);
     return static_cast<int>(images_.size()) - 1;
 }
 
-bool Overlay::ReloadImageFile(int handle, const std::filesystem::path& file) {
-    if (handle < 0 || handle >= static_cast<int>(images_.size())) return false;
-    auto image = ReadImage(file);
-    if (image == nullptr) return false;
+bool Overlay::ReloadImageFile(int handle, const std::filesystem::path& file) { return Swap(handle, ReadImage(file)); }
+bool Overlay::ReloadImageBytes(int handle, const std::vector<std::uint8_t>& bytes) { return Swap(handle, ReadImage(bytes)); }
+
+bool Overlay::Swap(int handle, std::unique_ptr<gp::Bitmap> image) {
+    if (handle < 0 || handle >= static_cast<int>(images_.size()) || image == nullptr) return false;
     images_[static_cast<std::size_t>(handle)] = std::move(image);
     for (auto it = sprites_.begin(); it != sprites_.end();) it = std::get<0>(it->first) == handle ? sprites_.erase(it) : std::next(it);
     gate_.Invalidate();  // the same commands, another picture
@@ -886,6 +917,12 @@ void Overlay::Present(bool visible) {
     // The same drawing in the same place as the frame on screen: leave it there.
     const FramePlace place{client_.left + left, client_.top + top, width, height};
     if (shown_ && !gate_.ShouldPresent(commands_, place)) return;
+    if (drawEveryMs_ > 0.0) {
+        // Not yet: Present comes again next frame, and what's on screen is still told apart from this one.
+        const double now = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (shown_ && now - drawnAtMs_ < drawEveryMs_ - 2.0) return;
+        drawnAtMs_ = now;
+    }
 
     DrawSurface(left, top, width, height);
 

@@ -1,7 +1,7 @@
 // The menu's side of scenes, add-on files, what's going on (for the rules and
-// the prompts) and the pictures the player's own ViceX takes in their game.
-// Pictures stay in vicex\pictures on this PC: none come with ViceX, and
-// nothing is sent anywhere.
+// the prompts) and the pictures: the vehicles' come with ViceX
+// (PicturePack.h), the others the player's own ViceX takes in their game.
+// Those stay in vicex\pictures on this PC, and nothing is sent anywhere.
 #include <windows.h>
 
 #include <algorithm>
@@ -90,7 +90,7 @@ bool Gta6Game::UseKits(const std::string& key, int value, std::string& notice) {
     if (key == "Pictures/Picture of the last vehicle") {
         if (picturesMode_ == 2) notice = "Pictures are off: change Take pictures first";
         else if (lastSpawn_.empty()) notice = "Spawn a vehicle first";
-        else TakePicture(lastSpawn_, 0);
+        else TakePicture("mine-" + lastSpawn_, 0);
         return true;
     }
     if (key == "Pictures/Where they are") {
@@ -181,6 +181,33 @@ Moment Gta6Game::Now() {
     return now;
 }
 
+// ---------- For the self-test ----------
+
+std::vector<std::pair<const char*, double>> Gta6Game::Readings() {
+    const Moment now = Now();
+    const Vec3 at = player_.Located() ? [this] { Vec3 p{}; PlayerPosition(p); return p; }() : Vec3{};
+    std::vector<std::pair<const char*, double>> all = {
+        {"updates", static_cast<double>(actions_.Updates())},
+        {"front", overlay_.GameInFront() ? 1.0 : 0.0},
+        {"fps", GameFps()},
+        {"micros", actions_.WorkMicros()},
+        {"dead", now.dead ? 1.0 : 0.0},
+        {"vehicle", InVehicle() ? 1.0 : 0.0},
+        {"speed", std::max(0.0f, speed_)},
+        {"spawned", actions_.SpawnsFound()},
+        {"guards", actions_.GuardCount()},
+        {"x", at.x}, {"y", at.y}, {"z", at.z},
+    };
+    if (now.wanted >= 0) all.emplace_back("wanted", now.wanted);
+    if (now.health >= 0.0f) all.emplace_back("health", now.health);
+    int hour = 0, minute = 0;
+    if (clock_.Located() && clock_.Read(hour, minute)) {
+        all.emplace_back("hour", hour);
+        all.emplace_back("minute", hour * 60 + minute);
+    }
+    return all;
+}
+
 // ---------- Add-on files ----------
 
 std::vector<std::pair<std::string, std::string>> Gta6Game::ReadAddOns() {
@@ -244,29 +271,49 @@ bool Gta6Game::PasteText(std::string& text) {
 // ---------- Pictures ----------
 
 // "vehicle-<model>" as the core names it, to the model's key: typed names and
-// keys of the same model share one picture.
+// keys of the same model share one picture. "mine-" in front: one the player
+// asked for (Picture of the last vehicle).
 std::string Gta6Game::PictureFile(const std::string& name) const {
-    if (name.rfind("vehicle-", 0) != 0) return name;
-    char file[40];
-    std::snprintf(file, sizeof(file), "vehicle-%016llX", static_cast<unsigned long long>(ModelKey(name.substr(8))));
+    const std::size_t mine = name.rfind("mine-", 0) == 0 ? 5 : 0;
+    if (name.compare(mine, 8, "vehicle-") != 0) return name;
+    char file[48];
+    std::snprintf(file, sizeof(file), "%svehicle-%016llX", mine != 0 ? "mine-" : "",
+                  static_cast<unsigned long long>(ModelKey(name.substr(mine + 8))));
     return file;
 }
 
 void Gta6Game::ReadPictures() {
     pictureFiles_.clear();
+    if (pack_.Open(dataFolder_ / "vehicle-pictures.bin")) {
+        log::Write("Pictures: " + std::to_string(pack_.Count()) + " vehicles from vehicle-pictures.bin");
+    } else {
+        log::Write("Pictures: no vehicle-pictures.bin, so only vehicles you've spawned have one");
+    }
     std::error_code error;
     for (std::filesystem::directory_iterator it(dataFolder_ / "pictures", error), end; !error && it != end; it.increment(error)) {
         if (it->path().extension() == L".jpg") pictureFiles_.insert(Narrow(it->path().stem().wstring()));
     }
 }
 
-bool Gta6Game::HasPicture(const std::string& name) {
-    if (picturesMode_ == 2 || clean_ || pictureFiles_.empty()) return false;
-    if (name != askedPicture_) {
-        askedPicture_ = name;
-        askedPictureFile_ = PictureFile(name);
+// The one the player took on purpose, else the one that comes with ViceX, else
+// the one ViceX took when it was spawned.
+void Gta6Game::FindPicture(const std::string& name) {
+    askedPicture_ = name;
+    askedPictureFile_ = PictureFile(name);
+    askedPackKey_ = 0;
+    if (name.rfind("vehicle-", 0) != 0) return;
+    if (pictureFiles_.count("mine-" + askedPictureFile_) != 0) {
+        askedPictureFile_ = "mine-" + askedPictureFile_;
+    } else if (const std::uint64_t key = ModelKey(name.substr(8)); pack_.Has(key)) {
+        askedPictureFile_ = "pack-" + askedPictureFile_;
+        askedPackKey_ = key;
     }
-    return pictureFiles_.count(askedPictureFile_) != 0;
+}
+
+bool Gta6Game::HasPicture(const std::string& name) {
+    if (picturesMode_ == 2 || clean_) return false;
+    if (name != askedPicture_) FindPicture(name);
+    return askedPackKey_ != 0 || pictureFiles_.count(askedPictureFile_) != 0;
 }
 
 bool Gta6Game::DrawPicture(const std::string& name, float x, float y, float width, float height, float alpha) {
@@ -275,19 +322,25 @@ bool Gta6Game::DrawPicture(const std::string& name, float x, float y, float widt
     auto slot = std::find_if(slots_.begin(), slots_.end(), [&](const PictureSlot& s) { return s.file == askedPictureFile_; });
     if (slot == slots_.end()) {
         const auto path = dataFolder_ / "pictures" / (askedPictureFile_ + ".jpg");
+        const auto load = [&] { return askedPackKey_ != 0 ? overlay_.LoadImageBytes(pack_.Read(askedPackKey_)) : overlay_.LoadImageFile(path); };
+        const auto reload = [&](int image) {
+            return askedPackKey_ != 0 ? overlay_.ReloadImageBytes(image, pack_.Read(askedPackKey_)) : overlay_.ReloadImageFile(image, path);
+        };
         if (static_cast<int>(slots_.size()) < kPictureSlots) {
             slots_.push_back({});
             slot = std::prev(slots_.end());
-            slot->image = overlay_.LoadImageFile(path);
+            slot->image = load();
         } else {
             slot = std::min_element(slots_.begin(), slots_.end(), [](const PictureSlot& a, const PictureSlot& b) { return a.used < b.used; });
-            if (slot->image < 0) slot->image = overlay_.LoadImageFile(path);
-            else if (!overlay_.ReloadImageFile(slot->image, path)) slot->bad = true;
+            if (slot->image < 0) slot->image = load();
+            else if (!reload(slot->image)) slot->bad = true;
         }
         slot->bad = slot->image < 0 || slot->bad;
         slot->file = askedPictureFile_;
         if (slot->bad) {  // not a picture after all: forgotten, so the disk isn't read again
-            pictureFiles_.erase(slot->file);
+            if (askedPackKey_ != 0) pack_ = {};
+            else pictureFiles_.erase(slot->file);
+            askedPicture_.clear();
             slot->file.clear();
             slot->bad = false;
             return false;
@@ -314,6 +367,7 @@ void Gta6Game::PictureOfPlace(const char* what, std::size_t place) {
 
 void Gta6Game::ForgetPicture(const std::string& file) {
     if (pictureFiles_.erase(file) == 0) return;
+    askedPicture_.clear();
     std::error_code error;
     std::filesystem::remove(dataFolder_ / "pictures" / (file + ".jpg"), error);
     for (PictureSlot& slot : slots_) {
@@ -323,7 +377,8 @@ void Gta6Game::ForgetPicture(const std::string& file) {
 
 void Gta6Game::VehicleAsked(const std::string& modelId) {
     lastSpawn_ = "vehicle-" + modelId;
-    if (picturesMode_ != 0 || pictureFiles_.count(PictureFile(lastSpawn_)) != 0) return;
+    // Most vehicles come with one: only the others (add-ons, new models) need the screen's.
+    if (picturesMode_ != 0 || pack_.Has(ModelKey(modelId)) || pictureFiles_.count(PictureFile(lastSpawn_)) != 0) return;
     TakePicture(lastSpawn_, 0);
     shot_.afterSpawn = actions_.SpawnsFound() + 1;
     shot_.until = GetTickCount64() + kSpawnWaitMs;
@@ -370,6 +425,7 @@ void Gta6Game::StepPictures() {
     log::Write(line);
     if (taken == Overlay::Picture::Taken) {
         pictureFiles_.insert(file);
+        askedPicture_.clear();
         for (PictureSlot& slot : slots_) {
             if (slot.file == file) slot.file.clear();
         }

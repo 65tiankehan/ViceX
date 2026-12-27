@@ -607,6 +607,15 @@ void Trainer::StartSafe(const std::string& notice) {
     startNotice_ = notice;
 }
 
+void Trainer::StartAutoTest(const std::string& orders, const std::string& earlierLog, std::function<void(const std::string&)> write) {
+    StartSafe({});
+    promptsOn_ = false;
+    hintPending_ = false;
+    game_.SetUnattended(true);
+    autoTest_ = std::make_unique<autotest::AutoTest>(menu_, game_, autotest::ReadOrders(orders), earlierLog, std::move(write));
+    menu_.heard = [this](const std::string& notice) { autoTest_->Heard(notice); };
+}
+
 void Trainer::ApplyHoloStyle() {
     const HoloTint& tint = At(kHoloTints, Clamp(holoTintIndex_, kHoloTints.size()));
     holo::Style style;
@@ -693,7 +702,7 @@ void Trainer::RegisterSettings() {
         {"menu.position", &menuSideIndex_, 0, 2},
         {"menu.size", &menuSizeIndex_, 1, static_cast<int>(kMenuSizeNames.size())},
         {kMenuStyleSetting, &menuStyleIndex_, kSidebarStyle, 4},
-        {kOpenKeySetting, &openKeyIndex_, 0, static_cast<int>(kOpenKeys.size())},
+        {kOpenKeySetting, &openKeyIndex_, DefaultKeyIn(kOpenKeys, kOpenKeySetting), static_cast<int>(kOpenKeys.size())},
         {kPadOpenSetting, &padOpenIndex_, 0, static_cast<int>(kPadOpenNames.size())},
         {kFavoriteKeysSetting, &favoriteKeysIndex_, 0, static_cast<int>(kFavoriteKeyNames.size())},
         {"menu.language", &languageIndex_, 0, lang::Count()},
@@ -872,7 +881,7 @@ bool Trainer::LoadProfile(int slot) {
 }
 
 void Trainer::SaveSettingsIfChanged(double nowMs) {
-    if (nowMs - lastSettingsCheckMs_ < kSettingsCheckMs) return;
+    if (autoTest_ || nowMs - lastSettingsCheckMs_ < kSettingsCheckMs) return;
     lastSettingsCheckMs_ = nowMs;
     const std::string current = CurrentSettings().Serialize();
     if (current == savedSettings_) return;
@@ -934,7 +943,7 @@ const std::map<std::string, std::vector<OptionGroup>>& MenuGroups() {
          {
              {"Weather & sky", {"Rain", "Snow", "Wind", "Waves", "Lightning"}},
              {"Traffic & population",
-              {"No trains", "No boats", "Traffic density", "Pedestrian density", "Ghost town",
+              {"Riot includes you", "No trains", "No boats", "Traffic density", "Pedestrian density", "Ghost town",
                "Keep area clear", "Put out fires"}},
              {"Time & physics", {"Clock speed", "Time of day", "Sea level"}},
          }},
@@ -976,6 +985,57 @@ const std::map<std::string, std::vector<OptionGroup>>& MenuGroups() {
          }},
     };
     return groups;
+}
+}  // namespace
+
+namespace {
+// What the Essentials page has, by key: the menu opens on it. As many rows as
+// the Sidebar look shows without scrolling.
+const std::vector<std::string> kEssentials{
+    "Vehicles/Spawn vehicle", "Player/God mode",       "Player/Never wanted",      "Weapons/Infinite ammo",
+    "Player/Super jump",      "World/Time",            "World/Weather",            "Player/Fix everything",
+    "Vehicles/Repair",        "Weapons/Give all weapons", "Teleport/To waypoint"};
+
+// The order of a section's rows (Menu::ArrangePage): what's used most at the
+// top, the options before the pages, and the pages for a few players last.
+// A name missing here, or one a game doesn't have, only moves that row.
+const std::map<std::string, std::vector<std::string>>& PageOrders() {
+    static const std::map<std::string, std::vector<std::string>> orders = {
+        {"Player",
+         {"*", "Movement", "Defenses", "Money", "Body and clothes", "Animations", "Items", "Training", "Criminal profile"}},
+        {"Vehicles",
+         {"Spawn vehicle", "Saved vehicles", "*", "Customize", "Performance", "Safety & assists", "Ownership", "Fuel & engine",
+          "Parts", "Radio"}},
+        {"Weapons",
+         {"Give all weapons", "Weapon by name", "Loadout place", "Give loadout", "Save loadout", "Name this loadout", "*",
+          "Drop current weapon", "Remove all weapons", "Ammo", "Damage", "Aiming"}},
+        {"World",
+         {"Time", "Weather", "Freeze time", "*", "Weather & sky", "Time & physics", "Traffic & population", "Police", "NPCs",
+          "Sandbox", "One person", "Objects", "Scenes", "Challenges"}},
+        {"Teleport", {"*", "Places", "Saved & custom"}},
+        {"Spawner",
+         {"Spawn with max performance", "Spawn inside", "Random vehicle", "Spawn by name", "Most spawned vehicles", ">", "Despawn previous",
+          "*"}},
+        // The groups' pages: what goes together, together.
+        {"Player/Defenses",
+         {"Invisible", "Bulletproof", "Fireproof", "Explosion-proof", "No fall or crash damage", "Melee-proof",
+          "Fast health regeneration", "Keep vitals full", "Max health", "Unlimited special ability", "Back to where you fell",
+          "Explosive melee", "Opacity", "Freeze yourself", "*"}},
+        {"Player/Money", {"Add cash", "Add bank money", "Set cash", "Set bank money", "Lock cash", "Lock bank money"}},
+        {"Vehicles/Fuel & engine", {"Refuel", "Stop dead", "Infinite fuel", "Keep engine running", "Engine"}},
+        {"Weapons/Ammo",
+         {"Infinite ammo", "No reload", "Explosive ammo", "Explosive ammo type", "Fire ammo", "Fire ammo type", "No spread",
+          "No recoil", "*", "Full ammo", "Refill current weapon", "Remove all ammo"}},
+        {"World/Traffic & population",
+         {"No traffic", "No pedestrians", "Ghost town", "Traffic density", "Pedestrian density", "No trains", "No boats", "Riot mode",
+          "Riot includes you", "Keep area clear", "*"}},
+        {"Display", {"*", "Turn all visuals off", "Camera and HUD", "ESP"}},
+        {"Tools", {"Save copies", "Rules", "Add-ons", "Pictures", "*"}},
+        {"Settings",
+         {"Language", "Open menu key", "Gamepad open", "Menu style", "Menu size", "Menu position", "*", "Keys", "Profiles", "Hologram",
+          "Reset to defaults", "Star ViceX on GitHub", "About ViceX"}},
+    };
+    return orders;
 }
 }  // namespace
 
@@ -1041,8 +1101,15 @@ void Trainer::BuildMenu() {
     menu_.SetKeyPrefix(keys, "Settings");
     const int rules = menu_.AddPage("Rules", brand::kFavorites);
     const int addOns = menu_.AddPage("Add-ons", brand::kFavorites);
+    const int essentials = menu_.AddPage("Essentials", brand::kAccent);
+    menu_.EnableEssentials(essentials, kEssentials);
 
-    // Quick access first: what the player already uses most.
+    // Quick access first: what most players look for, so the menu opens on
+    // something useful from the first day, then what this player uses most.
+    MenuItem& essentialsRow = menu_.AddSubmenu(main, "Essentials", essentials);
+    essentialsRow.searchable = false;
+    essentialsRow.lead = Icon::SectionEssentials;
+    essentialsRow.group = "Quick access";
     MenuItem& favoritesRow = menu_.AddSubmenu(main, "Favorites", favorites);
     favoritesRow.searchable = false;
     favoritesRow.lead = Icon::SectionFavorites;
@@ -1144,6 +1211,12 @@ void Trainer::BuildMenu() {
         MenuItem& item = menu_.AddSubmenu(row.parent, row.name, row.sub);
         item.key = row.page + "/" + row.name + " (group)";
         item.help = "Select to open";
+    }
+    for (const auto& [name, id] : optionPages) {
+        if (const auto order = PageOrders().find(name); order != PageOrders().end()) menu_.ArrangePage(id, order->second);
+    }
+    for (const auto& [name, id] : groupPages_) {
+        if (const auto order = PageOrders().find(name); order != PageOrders().end()) menu_.ArrangePage(id, order->second);
     }
     AddHelp();
     // What this game can't do, noted with why before it leaves the menu
@@ -1848,6 +1921,7 @@ void Trainer::BuildProfiles(int page) {
 // One line under the menu for each option. Keys are "Page/Label".
 void Trainer::AddHelp() {
     static const std::pair<const char*, const char*> kHelp[] = {
+        {"Main menu/Essentials", "What you'll reach for most, in one place"},
         {"Main menu/Favorites", "Options you pinned with F (X on a gamepad)"},
         {"Main menu/On now", "Every option that's on, what it costs, and one row to turn them all off"},
         {"Main menu/Recent", "The last options you used, newest first"},
@@ -1954,7 +2028,7 @@ void Trainer::AddHelp() {
         {"Settings/Animated logo", "A light traces the X in the menu's header once each time the menu opens"},
         {"Settings/Reduce motion", "Nothing on the menu moves by itself: no slides, sweep, flicker or flashing police colors"},
         {"Settings/Open menu key", "Keyboard key that opens ViceX"},
-        {"Settings/Gamepad open", "Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game"},
+        {"Settings/Gamepad open", "Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game"},
         {"Settings/Favorite shortcuts", "Run your first nine favorites without the menu, in the order they're listed"},
         {"Settings/Hologram", "Glass, tint, glow and effects of the Hologram menu style"},
         {"Settings/Profiles", "Save and load up to 3 sets of options"},

@@ -2,25 +2,37 @@
 // DLL go through. MenuKeyBlock and XInputPadHold swap them in the host's own
 // modules to keep the menu's keys and buttons away from the game.
 //
-// The host's own modules are its exe and, in Darner Native, the library that
+// The host's own modules are its exe and, in a native engine, the library that
 // does the exe's work there (HostModules).
 #pragma once
 
 #include <windows.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace vicex::gta6 {
 
-// Darner Native: the game is the process's own program there, and this
-// library beside it stands for the host.
-constexpr const wchar_t* kDarnerNativeLibrary = L"darner_native.dll";
+// The native engines: the game is the process's own program there, and one of
+// these libraries stands for the host. Darner Native's, Mandy's and
+// LarpMoreBetter's from 0.9 on, in that order.
+constexpr const wchar_t* kNativeLibraries[] = {L"darner_native.dll", L"leonida_native.dll", L"larp_runtime.dll"};
+// LarpMoreBetter's native game calls this one, which hands the call over to the library above.
+constexpr const wchar_t* kNativeBridge = L"larp_hal.dll";
 
-inline HMODULE DarnerNative() { return GetModuleHandleW(kDarnerNativeLibrary); }
+// The one loaded in this process, or null where the game is an image of its own.
+inline HMODULE NativeHost() {
+    for (const wchar_t* const name : kNativeLibraries) {
+        if (const HMODULE library = GetModuleHandleW(name)) return library;
+    }
+    return nullptr;
+}
 
-// The exe, and Darner Native's library when it's loaded.
+// The exe, and the native engine's library when it's loaded.
 std::vector<HMODULE> HostModules();
+// Whether `address` is in the host's own code: in a native engine its library or its bridge, never the exe.
+bool InHostModule(std::uintptr_t address);
 
 struct ImportSlot {
     void** at = nullptr;

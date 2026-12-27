@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "core/Version.h"
+#include "core/AutoTest.h"
 #include "core/Brand.h"
 #include "core/IGame.h"
 #include "core/Lang.h"
@@ -53,6 +54,11 @@ public:
     explicit FakeGame(std::string savedSettings = {}, std::vector<GameOption> own = {}, std::vector<GamePage> pages = {})
         : storage(std::move(savedSettings)), ownOptions(std::move(own)), ownPages(std::move(pages)) {}
 
+    std::map<std::string, std::string> defaultKeys;  // what the host starts a key setting with
+    std::string DefaultKey(const std::string& setting) override {
+        const auto it = defaultKeys.find(setting);
+        return it == defaultKeys.end() ? std::string() : it->second;
+    }
     std::vector<std::string> labels;  // every label drawn since the last Clear()
     std::map<std::string, int> calls;  // how many times each function ran
     std::map<std::string, bool> flags;  // last on/off value each setter received
@@ -221,6 +227,16 @@ public:
         ++calls["Now"];
         return moment;
     }
+    // For the self-test: the game's updates go on unless it's frozen.
+    double updates = 0.0;
+    bool frozen = false;
+    std::vector<std::string> trouble;
+    std::vector<std::pair<const char*, double>> Readings() override {
+        if (!frozen) ++updates;
+        return {{"updates", updates}, {"health", 1.0}, {"wanted", wantedLevel}, {"vehicle", inVehicle ? 1.0 : 0.0},
+                {"x", position.x}, {"y", position.y}, {"z", position.z}, {"dead", moment.dead ? 1.0 : 0.0}, {"fps", 60.0}};
+    }
+    std::vector<std::string> TakeTrouble() override { return std::exchange(trouble, {}); }
     std::vector<std::pair<std::string, std::string>> addOnFiles;
     std::string clipboard;
     std::vector<std::string> traces;
@@ -431,15 +447,15 @@ private:
 
 // Main menu rows and page ids, in the order Trainer::BuildMenu adds them.
 enum MainRow {
-    kFavoritesRow, kRecentRow, kActiveRow, kPlayerRow, kVehiclesRow, kWeaponsRow, kWorldRow, kTeleportRow, kPartnerRow,
+    kEssentialsRow, kFavoritesRow, kRecentRow, kActiveRow, kPlayerRow, kVehiclesRow, kWeaponsRow, kWorldRow, kTeleportRow, kPartnerRow,
     kDisplayRow, kSettingsRow, kSearchRow
 };
 constexpr int kMain = 0, kPlayer = 1, kVehicles = 2, kWorld = 4, kTeleport = 5, kSpawner = 8, kSearch = 9,
               kHologram = 10, kFavorites = 12, kRecent = 13, kActive = 14, kProfiles = 15;
 // Rows of Settings.
 enum SettingsRow {
-    kLanguageRow, kAccentModeRow, kFixedColorRow, kChaseRow, kMenuPositionRow, kMenuSizeRow, kMenuStyleRow, kAnimatedLogoRow, kReduceMotionRow, kOpenKeyRow,
-    kPadOpenRow, kFavoriteKeysRow, kShortcutKeysRow, kHologramRow, kProfilesRow,
+    kLanguageRow, kOpenKeyRow, kPadOpenRow, kMenuStyleRow, kMenuSizeRow, kMenuPositionRow, kAccentModeRow, kFixedColorRow, kChaseRow, kAnimatedLogoRow,
+    kReduceMotionRow, kFavoriteKeysRow, kShortcutKeysRow, kKeysRow, kProfilesRow, kHologramRow,
     kResetRow, kStarRow, kAboutRow
 };
 
@@ -480,7 +496,7 @@ struct Fixture {
     void GoKey(const std::string& key) {
         const Menu& m = menu();
         const auto dynamic = [&](int p) {
-            return p == kFavorites || p == kRecent || p == kActive || p == kSearch;
+            return m.IsDynamicPage(p);
         };
         int page = -1, index = -1;
         for (int p = 0; p < m.PageCount() && page < 0; ++p) {
@@ -544,9 +560,12 @@ void OpensAndCloses() {
     CHECK(f.menu().IsOpen());
     CHECK(f.game.Drew("Main menu"));  // the page's name, as the heading
     CHECK(f.game.Drew("Display"));
+    CHECK(f.game.Drew("1 / 13"));
+    CHECK(f.game.icons[Icon::Chevron] == 12);  // one per submenu
+    CHECK(!f.game.Drew("Search"));  // the last row: one down the list, and wrapping reaches it
+    f.Press(Action::Up);
+    f.Frame(500);
     CHECK(f.game.Drew("Search"));
-    CHECK(f.game.Drew("1 / 12"));
-    CHECK(f.game.icons[Icon::Chevron] == 11);  // one per submenu
     CHECK(f.game.icons[Icon::Search] == 1);
     CHECK(f.game.icons[Icon::Mark] == 1);       // Obsidian: the mark in the header, no tile
     CHECK(f.game.icons[Icon::Scanlines] == 0);  // no hologram effects
@@ -603,6 +622,8 @@ void NotificationsFadeOut() {
 void AccentFollowsCategoryAndChase() {
     Fixture f;
     f.Press(Action::ToggleMenu);
+    CHECK(f.menu().TargetAccent(f.now) == brand::kAccent);  // Essentials
+    f.Press(Action::Down);
     CHECK(f.menu().TargetAccent(f.now) == brand::kFavorites);
     f.Press(Action::Down);
     CHECK(f.menu().TargetAccent(f.now) == brand::kRecent);
@@ -1692,6 +1713,78 @@ void SavedSpotsRejectImpossiblePlaces() {
 
 // ---------- Favorites, recent options, profiles, help ----------
 
+void OpensOnTheEssentials() {
+    // The menu's first section has something to use from the first day.
+    const std::string sidebar = "menu.open_hint_shown=1\nmenu.style=3\nmenu.style_sidebar=1\n";
+    Fixture f(sidebar);
+    f.Press(Action::ToggleMenu);
+    f.Frame(500);
+    CHECK(f.menu().SelectedItem()->key == "Main menu/Essentials");
+    CHECK(f.game.Drew("God mode"));  // Sidebar shows the section's options beside it
+    CHECK(!f.game.Drew("No favorites yet"));
+    CHECK(f.game.Drew("11 options"));
+    f.Press(Action::Select);
+    const int page = f.menu().CurrentPageId();
+    CHECK(f.menu().IsDynamicPage(page));
+    const auto& items = f.menu().GetPage(page).items;
+    CHECK(items.size() >= 8);
+    // Each is the option that lives in its own section: the same key and value.
+    for (const MenuItem& item : items) {
+        const MenuItem* own = f.menu().FindItem(item.key);
+        CHECK(own != nullptr && own->value == item.value && own->index == item.index && own->target == item.target);
+        CHECK(!item.help.empty());
+    }
+    for (int guard = 0; guard < 20 && f.menu().SelectedItem()->key != "Player/God mode"; ++guard) f.Press(Action::Down);
+    f.Press(Action::Select);
+    f.Frame(1500);
+    CHECK(f.game.Drew("God mode: on") && *f.menu().FindItem("Player/God mode")->value);
+    f.Press(Action::Favorite);
+    CHECK(f.menu().IsFavorite("Player/God mode"));
+
+    // What the game doesn't have isn't there, nor counted.
+    FakeGame less{sidebar};
+    less.unsupported = {"Player/God mode"};
+    Trainer trainer(less);
+    trainer.OnAction(Action::ToggleMenu, 1000.0);
+    trainer.OnAction(Action::Select, 1016.0);
+    CHECK(trainer.GetMenu().GetPage(trainer.GetMenu().CurrentPageId()).items.size() == items.size() - 1);
+}
+
+void PagesHaveTheMostUsedFirst() {
+    Fixture f;
+    // No section makes the player cross its pages to reach its options.
+    for (const int page : {kPlayer, kVehicles, kWorld, kTeleport}) {
+        const auto& items = f.menu().GetPage(page).items;
+        bool pages = false;
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            const bool submenu = items[i].type == ItemType::Submenu;
+            if (page == kVehicles && items[i].label == "Spawn vehicle") {
+                CHECK(i == 0);
+                continue;
+            }
+            CHECK(submenu || !pages);
+            pages = pages || submenu;
+        }
+    }
+    Menu menu;
+    const int main = menu.AddPage("Main menu", brand::kAccent), a = menu.AddPage("A", brand::kAccent), b = menu.AddPage("B", brand::kAccent);
+    menu.AddSubmenu(main, "Page one", a);
+    menu.AddAction(main, "Plain one", {});
+    menu.AddSubmenu(main, "Page two", b);
+    menu.AddAction(main, "Last", {});
+    menu.AddAction(main, "Plain two", {});
+    menu.AddAction(main, "First", {});
+    menu.ArrangePage(main, {"First", "Not there", "*", "Page two", "Last"});
+    std::string order;
+    for (const MenuItem& item : menu.GetPage(main).items) order += item.label + ",";
+    CHECK(order == "First,Plain one,Plain two,Page two,Last,Page one,");
+    menu.ArrangePage(main, {"Last", ">", "Plain two"});
+    order.clear();
+    for (const MenuItem& item : menu.GetPage(main).items) order += item.label + ",";
+    CHECK(order == "Last,Page two,Page one,Plain two,First,Plain one,");
+    menu.ArrangePage(99, {"*"});  // no such page: nothing happens
+}
+
 void FavoritesPinAndPersist() {
     Fixture f;
     f.Go(kFavoritesRow);
@@ -2047,6 +2140,21 @@ void ThemesStayReadable() {
     CHECK(brand::ContrastRatio({0, 0, 0, 255}, {255, 255, 255, 255}) > 20.9);
 }
 
+void AHostCanStartWithOtherKeys() {
+    const auto keys = [](const std::string& saved, std::map<std::string, std::string> defaults) {
+        FakeGame game(saved);
+        game.defaultKeys = std::move(defaults);
+        Trainer trainer(game);
+        return trainer.OpenKeyName() + " " + trainer.WheelKeyName();
+    };
+    const std::map<std::string, std::string> mandy{{"menu.open_key", "F9"}, {"menu.wheel_key", "F11"}};
+    CHECK(keys("", {}) == "F4 F3");
+    CHECK(keys("", mandy) == "F9 F11");
+    CHECK(keys("menu.open_key=0\nmenu.wheel_key=0\n", mandy) == "F4 F3");  // the player's own choice stays
+    CHECK(keys("menu.open_key=nonsense\n", mandy) == "F9 F11");
+    CHECK(keys("", {{"menu.open_key", "F99"}}) == "F4 F3");  // a key the menu can't have
+}
+
 void OldF5MovesToF4Once() {
     // Saved by a ViceX from before the move: F5 there was the old default.
     Fixture old("menu.open_key=1\nmenu.language=0\n");
@@ -2258,7 +2366,7 @@ void AnnouncesForScreenReaders() {
     Fixture f;
     f.Press(Action::ToggleMenu);
     f.Frame();
-    CHECK(f.game.AnnouncedContaining("ViceX menu, Main menu. Favorites, submenu, 1 of 12"));
+    CHECK(f.game.AnnouncedContaining("ViceX menu, Main menu. Essentials, submenu, 1 of 13"));
     f.Press(Action::Down, kPlayerRow);
     f.Press(Action::Select);
     f.Frame();
@@ -2470,6 +2578,7 @@ void GamePagesAndLiveChoices() {
         Fixture f({}, own, pages);
         f.Frame();
         f.Go(kPartnerRow + 1);  // the game's page comes after Partner on the main menu
+        f.GoKey("Tools/Crosshair");  // under the pages Tools has first
         f.Frame();
         CHECK(f.game.Drew("Crosshair"));
         CHECK(f.game.Drew("Game info"));
@@ -2515,7 +2624,7 @@ void NestedGamePagesJoinTheirParents() {
         f.Go(kPlayerRow);
         f.Frame(500);
         CHECK(f.game.Drew("Body and clothes"));
-        CHECK(f.menu().SelectedItem()->key == "Player/Body and clothes");
+        f.GoKey("Player/Body and clothes");  // the options come first
         CHECK(f.menu().SelectedItem()->lead == Icon::None);
         f.Press(Action::Select);
         f.Frame(500);
@@ -2527,6 +2636,7 @@ void NestedGamePagesJoinTheirParents() {
         f.Go(kWorldRow);
         f.Frame(500);
         CHECK(f.game.Drew("NPCs"));
+        f.GoKey("World/NPCs");
         f.Press(Action::Select);
         f.Frame(500);
         CHECK(f.menu().TargetAccent(f.now) == brand::kWorld);
@@ -2538,6 +2648,7 @@ void NestedGamePagesJoinTheirParents() {
         f.Go(kDisplayRow + 1);  // shifted by Missions on Main menu
         f.Frame(500);
         CHECK(f.game.Drew("ESP"));
+        f.GoKey("Display/ESP");
         f.Press(Action::Select);
         f.Frame(500);
         CHECK(f.menu().TargetAccent(f.now) == brand::kDisplay);
@@ -2563,7 +2674,7 @@ void ChoicesTheGameReadsLater() {
     };
     const std::vector<GamePage> pages{{"Tools", brand::kAccent, Icon::None}};
     Fixture f({}, own, pages);
-    f.Go(kPartnerRow + 1);
+    f.GoKey("Tools/Parameter");
     f.Frame();
     CHECK(f.game.Drew("Nothing read yet"));
     f.game.newChoices.push_back({"Tools/Parameter", {"Bounty: 0", "Heat: 2"}});
@@ -3042,7 +3153,9 @@ void FindsEachHostsSaves() {
     CHECK(s::HostOf("vodka-continued.exe") == "vodka");
     CHECK(s::HostOf("larp-znver5.exe") == "larp" && s::HostOf("Tequila.exe") == "tequila");
     CHECK(s::HostOf("victory.exe") == "darlinglucia" && s::HostOf("DarlingLucia.exe") == "darlinglucia");
-    CHECK(s::HostOf("victory-amd.exe") == "bogdy" && s::HostOf("bogdy.exe") == "bogdy");
+    CHECK(s::HostOf("victory-amd.exe") == "bogdy" && s::HostOf("bogdy.exe") == "bogdy" && s::HostOf("bogdy-engine.exe") == "bogdy-nvidia");
+    CHECK(s::HostOf("victory-suspect.exe") == "suspect" && s::HostOf("coroq-engine.exe") == "coroq" && s::HostOf("kelvaroq-engine.exe") == "kelvaroq");
+    CHECK(s::HostOf("leonida.exe") == "mandy" && s::HostOf("leonida-native-game.exe") == "mandy");
     CHECK(s::HostOf("game.exe") == "other");
     CHECK(s::FindSaves(root / "v" / "vodka.exe", env).empty());  // none yet
     const auto vodka = make(root / "roaming" / "app.skuza.vodka" / "data");
@@ -3058,6 +3171,24 @@ void FindsEachHostsSaves() {
     const auto bogdy = make(root / "local" / "VIctoryBogdy" / "data");
     CHECK(s::FindSaves(root / "x" / "victory.exe", env) == lucia);
     CHECK(s::FindSaves(root / "x" / "victory-amd.exe", env) == bogdy);
+    CHECK(s::FindSaves(root / "x" / "bogdy-engine.exe", env).empty());  // each edition has its own
+    const auto bogdyNvidia = make(root / "local" / "Bogdy" / "data");
+    CHECK(s::FindSaves(root / "x" / "bogdy-engine.exe", env) == bogdyNvidia);
+    CHECK(s::FindSaves(root / "x" / "victory-amd.exe", env) == bogdy);
+    CHECK(s::FindSaves(root / "x" / "victory-suspect.exe", env).empty() && s::FindSaves(root / "x" / "coroq-engine.exe", env).empty());
+    const auto suspect = make(root / "local" / "VIctorySuspect" / "data");
+    const auto coroq = make(root / "local" / "Coroq" / "data");
+    CHECK(s::FindSaves(root / "x" / "victory-suspect.exe", env) == suspect);
+    CHECK(s::FindSaves(root / "x" / "coroq-engine.exe", env) == coroq);
+    CHECK(s::FindSaves(root / "x" / "kelvaroq-engine.exe", env).empty());
+    const auto kelvaroq = make(root / "local" / "Kelvaroq" / "data");
+    CHECK(s::FindSaves(root / "x" / "kelvaroq-engine.exe", env) == kelvaroq);
+    CHECK(s::FindSaves(root / "x" / "leonida.exe", env).empty());
+    const auto leonida = make(root / "local" / "leonida" / "data");
+    CHECK(s::FindSaves(root / "x" / "leonida.exe", env) == leonida);
+    const auto mandy = make(root / "roaming" / "app.mandy.launcher" / "data");
+    set[L"LEONIDA_NATIVE_DATA_DIR"] = (root / "roaming" / "app.mandy.launcher" / "data").wstring();
+    CHECK(s::FindSaves(root / "x" / "leonida-native-game.exe", env) == mandy);  // the folder it was told comes first
     const auto portable = make(root / "x" / "data");
     CHECK(s::FindSaves(root / "x" / "victory-amd.exe", env) == portable);  // its data beside it comes first
     // vodka-continued started without its launcher: larp's folder, or one of its own beside it.
@@ -3183,6 +3314,10 @@ void ReadsWhatTheHostRecorded() {
     CHECK(judge({"larp.exe+0x1"}).where == c::Where::Host);
     CHECK(judge({"larp-znver5.exe+0x1"}).where == c::Where::Host && judge({"tequila.exe+0x1"}).where == c::Where::Host);
     CHECK(judge({"victory.exe+0x1"}).where == c::Where::Host && judge({"victory-amd.exe+0x1"}).where == c::Where::Host);
+    CHECK(judge({"victory-suspect.exe+0x1"}).where == c::Where::Host && judge({"coroq-engine.exe+0x1"}).where == c::Where::Host &&
+          judge({"kelvaroq-engine.exe+0x1"}).where == c::Where::Host);
+    CHECK(judge({"leonida.exe+0x1"}).where == c::Where::Host && judge({"leonida-image-b99f.dll+0x1"}).where == c::Where::Game);
+    CHECK(judge({"suspect-image-b99f.dll+0x1"}).where == c::Where::Game && judge({"coroq-image-b99f.dll+0x1"}).where == c::Where::Game);
     CHECK(judge({"tequila-image-b99f.dll+0x1"}).where == c::Where::Game && judge({"bogdy-image-b99f.dll+0x1"}).where == c::Where::Game);
     CHECK(judge({"something.dll+0x1"}).where == c::Where::Unknown);
     // Darner Native: the exe is the game, and its library the host.
@@ -3192,6 +3327,9 @@ void ReadsWhatTheHostRecorded() {
         return c::Judge(r, {}, true).where;
     };
     CHECK(judgeNative("darner.exe+0x4d9dab0") == c::Where::Game && judgeNative("darner_native.dll+0x1") == c::Where::Host);
+    CHECK(judgeNative("leonida-native-game.exe+0x4d9dab0") == c::Where::Game && judgeNative("leonida_native.dll+0x1") == c::Where::Host);
+    CHECK(judgeNative("larp.exe+0x4d9dab0") == c::Where::Game && judgeNative("larp_runtime.dll+0x1") == c::Where::Host &&
+          judgeNative("larp_hal.dll+0x1") == c::Where::Host);
     CHECK(judge({"darner.exe+0x1"}).where == c::Where::Host);
     CHECK(c::Judge({}, {}).where == c::Where::Unknown);
 }
@@ -3548,6 +3686,148 @@ void AddOnsSetAndUndo() {
     CHECK(f.game.addOnFiles.size() == files);
 }
 
+// ---------- The self-test ----------
+
+struct SelfTest {
+    explicit SelfTest(const std::string& orders, std::string earlier = {}, std::vector<GameOption> own = {})
+        : f(std::string(kSeen) + "display.prompts=0\n", std::move(own)), log(std::move(earlier)) {
+        f.trainer.StartAutoTest(orders, log, [this](const std::string& line) {
+            log += std::to_string(static_cast<long long>(f.now / 1000.0)) + "\t" + line + "\n";
+        });
+    }
+    // Until the log has `text`, or for `seconds`.
+    bool Until(const std::string& text, double seconds) {
+        for (double at = 0.0; at < seconds; at += 0.1) {
+            if (log.find(text) != std::string::npos) return true;
+            f.Frame(100);
+        }
+        return log.find(text) != std::string::npos;
+    }
+    bool Has(const std::string& text) const { return log.find(text) != std::string::npos; }
+    int Count(const std::string& text) const {
+        int count = 0;
+        for (std::size_t at = log.find(text); at != std::string::npos; at = log.find(text, at + 1)) ++count;
+        return count;
+    }
+
+    Fixture f;
+    std::string log;
+};
+
+void SelfTestPlans() {
+    using namespace autotest;
+    Fixture f;
+    const Plan plan = MakePlan(f.menu(), f.game, {});
+    const auto tries = [](const Plan& p, const std::string& key) {
+        return std::count_if(p.cases.begin(), p.cases.end(), [&](const Case& test) { return test.key == key; });
+    };
+    const auto left = [&](const std::string& key) {
+        return std::any_of(plan.left.begin(), plan.left.end(), [&](const Left& each) { return each.key == key; });
+    };
+    CHECK(tries(plan, "Player/God mode") == 1 && tries(plan, "Player/Wanted level") == 6);
+    // What stays in the save, and the menu's own.
+    CHECK(tries(plan, "Player/Add cash") == 0 && left("Player/Add cash"));
+    for (const Case& test : plan.cases) CHECK(AddOnMayUse(test.key) && !f.game.KeepsInSave(test.key));
+    Orders withSaves;
+    withSaves.saves = true;
+    CHECK(tries(MakePlan(f.menu(), f.game, withSaves), "Player/Add cash") > 0);
+    const Orders some = ReadOrders("# a note\nonly = World/\r\nsaves = yes\nvehicles = all\nmenu = no\n");
+    CHECK(some.only.size() == 1 && some.only[0] == "World/" && some.saves && some.everyVehicle && !some.menuCost);
+    CHECK(ReadOrders("menu = long\n").menuCost && ReadOrders("menu = long\n").menuCostLong);
+    for (const Case& test : MakePlan(f.menu(), f.game, some).cases) CHECK(test.key.rfind("World/", 0) == 0);
+    // Some of a long list; the one it's at goes last.
+    CHECK((SomeOf({"a", "b", "c"}) == std::vector<std::string>{"b", "c", "a"}));
+    CHECK((SomeOf({"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"}) == std::vector<std::string>{"1", "5", "9", "0"}));
+    CHECK(SomeOf({}).empty());
+}
+
+void SelfTestReadsItsLog() {
+    using namespace autotest;
+    const Earlier e = ReadLog("100\tstart\n"
+                              "101\ttry\t1\tA/one\ton\n105\tend\t1\tA/one\ton\tran\t\n"
+                              "130\ttry\t1\tA/two\t\n134\tend\t1\tA/two\t\tran\t\n"
+                              "136\ttry\t1\tA/three\t\n");
+    CHECK(e.ended.size() == 2 && e.crashed.size() == 1 && e.crashed[0].key == "A/three" && !e.froze);
+    // The one it ended in and the one just before; not the first, long gone.
+    CHECK(e.suspects.size() == 2 && e.suspects[0].key == "A/three" && e.suspects[1].key == "A/two" && e.suspects[1].round == 2);
+    CHECK(ReadLog("1\ttry\t1\tA/one\ton\n50\tfrozen\n").froze);
+    CHECK(ReadLog("1\ttry\t1\tA/one\ton\n9\tstopped\n20\tstart\n").crashed.empty());  // closed on purpose
+    CHECK(ReadLog("").crashed.empty() && ReadLog("rubbish\n\n5\n6\ttry\n").crashed.empty());
+}
+
+void SelfTestTriesEveryOption() {
+    // The menu's cost: each kind once a round, and not always in the same order.
+    SelfTest longer("menu = long\nonly = Player/God mode\n");
+    CHECK(longer.Until("\ttry\t", 400.0));
+    CHECK(longer.Count("\tmenu\topen") == 14 && longer.Count("\tmenu\tmoving\t") == 14 && longer.Count("\tmenu\tmoving-half") == 14);
+    CHECK(longer.log.find("\tmenu\topen") < longer.log.find("\tmenu\tmoving\t"));
+    CHECK(longer.log.rfind("\tmenu\topen") > longer.log.rfind("\tmenu\tmoving\t"));
+    SelfTest t("menu = no\n");
+    const std::string settings = t.f.game.storage;
+    CHECK(t.Until("\tdone\n", 6000));
+    CHECK(t.Has("\tstart\n") && t.Has("end\t1\tPlayer/God mode\ton\tran"));
+    CHECK(t.Has("end\t1\tPlayer/Wanted level\t3\tworked"));
+    CHECK(t.Has("left\tPlayer/Add cash\t") && t.f.game.cash == 0);
+    CHECK(t.Count("\ttry\t") == t.Count("\tend\t") - t.Count("not tried"));
+    CHECK(!t.Has("\tcrashed\t") && !t.Has("frozen"));
+    CHECK(t.f.game.storage == settings);  // the player's settings aren't touched
+    CHECK(t.f.trainer.AutoTestStatus() == "ViceX self-test: done");
+    // Nothing starts before the player is in the game.
+    SelfTest waits("menu = no\n");
+    waits.f.game.inPlay = false;
+    waits.Until("\ttry\t", 60);
+    CHECK(!waits.Has("\ttry\t"));
+    // What the game's side says goes with the option it was said in.
+    SelfTest troubled("only = Player/Super jump\nmenu = no\n");
+    CHECK(troubled.Until("\ttry\t", 30));
+    troubled.f.game.trouble = {"Super jump: a call faulted"};
+    CHECK(troubled.Until("\tdone\n", 30) && troubled.Has("\ton\ttrouble\t") && troubled.Has("Super jump: a call faulted"));
+    // A "No" in the option's own name isn't an answer (with the menu's No traffic and No pedestrians).
+    SelfTest named("menu = no\nonly = World/No \n", {}, {{"World", "No gravity at all", "Test", GameOption::Kind::Toggle}});
+    CHECK(named.Until("\tdone\n", 30) && named.Count("\ttry\t") == 3 && !named.Has("\trefused\t"));
+    // A list that gets its choices once the game has read them.
+    SelfTest late("menu = no\nonly = World/Late list\n", {}, {{"World", "Late list", "Test", GameOption::Kind::Choice, {"Loading"}}});
+    late.f.game.newChoices = {{"World/Late list", {"One", "Two"}}};
+    CHECK(late.Until("\tdone\n", 40) && late.Has("\tWorld/Late list\tTwo\t") && !late.Has("Loading"));
+    // The menu's cost comes first, and leaves it closed.
+    SelfTest cost("only = Player/Super jump\n");
+    CHECK(cost.Until("\ttry\t", 200) && cost.Count("\tmenu\t") == 9 && !cost.f.menu().IsOpen());
+}
+
+void SelfTestGoesOnAfterACrash() {
+    std::string log, at;
+    {
+        SelfTest t("only = Player/\nmenu = no\n");
+        CHECK(t.Until("try\t1\tPlayer/Super jump\t", 2000));
+        at = t.f.trainer.AutoTestStatus();
+        log = t.log;  // the game ends here
+    }
+    SelfTest t("only = Player/\nmenu = no\n", log);
+    CHECK(t.Has("end\t1\tPlayer/Super jump\ton\tcrashed") && t.Has("again\t2\tPlayer/Super jump\ton"));
+    // The count on screen goes on from there, and doesn't start again at 1.
+    const auto number = [](const std::string& status) { return std::atoi(status.c_str() + std::string("ViceX self-test ").size()); };
+    for (int i = 0; i < 600 && number(t.f.trainer.AutoTestStatus()) == 0; ++i) t.f.Frame(100);
+    CHECK(number(at) > 1 && number(t.f.trainer.AutoTestStatus()) > number(at));
+    CHECK(t.Until("\tdone\n", 6000));
+    CHECK(t.Count("try\t1\tPlayer/Super jump\t") == 1);  // not twice
+    CHECK(t.Has("end\t2\tPlayer/Super jump\ton\tran"));     // but again, alone, at the end
+    CHECK(t.log.find("try\t2\t") > t.log.rfind("try\t1\t"));
+}
+
+void SelfTestTellsAFrozenGame() {
+    std::string log;
+    {
+        SelfTest t("only = Player/Super jump\nmenu = no\n");
+        CHECK(t.Until("\ttry\t", 60));
+        t.f.game.frozen = true;
+        CHECK(t.Until("\tfrozen\n", 90) && !t.Has("\tdone\n"));
+        log = t.log;
+    }
+    CHECK(log.find("\tfrozen\n") != std::string::npos);
+    SelfTest t("only = Player/Super jump\nmenu = no\n", log);
+    CHECK(t.Has("\tfroze\t"));
+}
+
 void PicturesShowWithTheOption() {
     Fixture f;
     f.game.pictures = {"vehicle-car_b"};
@@ -3568,6 +3848,11 @@ int main() {
     Run(RulesAreMadeInTheMenu);
     Run(ReadsAddOnFiles);
     Run(AddOnsSetAndUndo);
+    Run(SelfTestPlans);
+    Run(SelfTestReadsItsLog);
+    Run(SelfTestTriesEveryOption);
+    Run(SelfTestGoesOnAfterACrash);
+    Run(SelfTestTellsAFrozenGame);
     Run(PicturesShowWithTheOption);
     Run(FindsEachHostsSaves);
     Run(CopiesTheSaves);
@@ -3631,12 +3916,15 @@ int main() {
     Run(SavesAndLoadsLocations);
     Run(OverlaysDraw);
     Run(SavedSpotsRejectImpossiblePlaces);
+    Run(OpensOnTheEssentials);
+    Run(PagesHaveTheMostUsedFirst);
     Run(FavoritesPinAndPersist);
     Run(OnlyRealOptionsCanBeFavorites);
     Run(FavoritesHaveALimit);
     Run(RecentRemembersUsedOptions);
     Run(ProfilesSaveAndLoad);
     Run(OpenKeyIsConfigurable);
+    Run(AHostCanStartWithOtherKeys);
     Run(OldF5MovesToF4Once);
     Run(FirstRunHintOnce);
     Run(ProfilesHaveNamesAndFiles);

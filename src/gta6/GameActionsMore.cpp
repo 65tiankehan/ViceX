@@ -685,9 +685,9 @@ void GameActions::StepSwap(unsigned long long frame) {
             body_.to[0] = found[0];
             body_.to[1] = found[1];
             // Awake, out of whatever the game had them doing, beside you.
-            const std::uint64_t own[4] = {found[0], found[1], 1, 1}, still[3] = {found[0], found[1], 0}, on[3] = {found[0], found[1], 1},
+            const std::uint64_t still[3] = {found[0], found[1], 0}, on[3] = {found[0], found[1], 1},
                                 solid[5] = {found[0], found[1], 1, 1, 0}, tasks[4] = {found[0], found[1], 0, 0};
-            Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
+            KeepHere(found);
             Native(native::kFreezeEntityPosition, still, 3, nullptr);
             Native(kCollision, solid, 5, nullptr);
             Native(native::kSetEntityVisible, on, 3, nullptr);

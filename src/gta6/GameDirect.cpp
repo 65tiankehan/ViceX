@@ -1,5 +1,7 @@
 #include "gta6/GameDirect.h"
 
+#include "gta6/HostJump.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -157,7 +159,8 @@ const char* const kFnNames[kFnCount] = {
     "VehicleMind", "PedCombatBase", "LockEnter", "LockLeave",
 };
 
-bool Matches(std::uintptr_t at, const char* pattern) {
+// `jumped`: the function's start may be a jump; the bytes after it still have to match, four of them at least.
+bool Matches(std::uintptr_t at, const char* pattern, bool jumped = false) {
     std::uint8_t got[64] = {};
     std::size_t n = 0;
     int want[64] = {};
@@ -175,7 +178,12 @@ bool Matches(std::uintptr_t at, const char* pattern) {
         p += 2;
     }
     if (n == 0 || ReadMemory(at, got, n) != n) return false;
-    for (std::size_t i = 0; i < n; ++i) {
+    std::size_t from = 0;
+    if (jumped) {
+        from = JumpTakes(got, n);
+        if (from == 0 || from + 4 > n) return false;
+    }
+    for (std::size_t i = from; i < n; ++i) {
         if (want[i] >= 0 && got[i] != want[i]) return false;
     }
     return true;
@@ -199,28 +207,43 @@ bool Finite(const float* v, int n, float limit) {
 
 const FnSpec* Specs() { return kSpecs; }
 
-int Functions::Check(const GameImage& image) {
+int Functions::Check(const GameImage& image, bool (*isHost)(std::uintptr_t)) {
     int good = 0;
     for (int i = 0; i < kFnCount; ++i) {
         address_[i] = 0;
+        host_[i] = false;
         const FnSpec& spec = kSpecs[i];
         if (spec.rva + 32 > image.size) continue;
-        if (Matches(image.base + spec.rva, spec.code)) {
-            address_[i] = image.base + spec.rva;
-            ++good;
+        const std::uintptr_t at = image.base + spec.rva;
+        if (!Matches(at, spec.code)) {
+            if (isHost == nullptr || !Matches(at, spec.code, true) || !isHost(ReadJump(at).code)) continue;
+            host_[i] = true;
         }
+        address_[i] = at;
+        ++good;
     }
     return good;
 }
 
-std::string Functions::Missing() const {
+namespace {
+template <typename Which>
+std::string Names(Which which) {
     std::string out;
     for (int i = 0; i < kFnCount; ++i) {
-        if (address_[i] != 0) continue;
+        if (!which(i)) continue;
         if (!out.empty()) out += ", ";
         out += kFnNames[i];
     }
     return out;
+}
+}  // namespace
+
+std::string Functions::Missing() const {
+    return Names([this](int i) { return address_[i] == 0; });
+}
+
+std::string Functions::Hosts() const {
+    return Names([this](int i) { return host_[i]; });
 }
 
 void UnpackPosition(const std::uint32_t raw[4], float out[3]) {

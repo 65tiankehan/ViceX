@@ -11,7 +11,7 @@
 //   mods/vicex/*.png                       the menu images
 //   mods/vicex/TERMS.txt                  LICENSE and THIRD-PARTY.txt, one after the other
 //   mods/vicex/build.json, SHA256SUMS.txt
-//   mods/vicex/vehicles.txt, lang/, body.txt, outfits.txt, locations.txt   (the optional inputs)
+//   mods/vicex/vehicles.txt, vehicle-pictures.bin, lang/, body.txt, outfits.txt, locations.txt   (the optional inputs)
 //
 // The build dir is where CMake put the mod (build/darner/<config>). SHA256SUMS.txt lists every file of mods\
 // by its path under mods\; install.bat checks the zip against it before it installs and the installed copy
@@ -87,7 +87,7 @@ for (const file of readdirSync(join(root, "addons")).filter((f) => f.endsWith(".
 }
 if (dataFolder) {
   if (!existsSync(dataFolder)) throw new Error(`No ${dataFolder}`);
-  for (const file of ["body.txt", "outfits.txt", "locations.txt"]) {
+  for (const file of ["body.txt", "outfits.txt", "locations.txt", "vehicle-pictures.bin"]) {
     const source = join(dataFolder, file);
     if (!existsSync(source)) throw new Error(`No ${source}`);
     files.push({ path: `vicex/${file}`, data: readFileSync(source) });

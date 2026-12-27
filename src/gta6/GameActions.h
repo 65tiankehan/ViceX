@@ -449,6 +449,26 @@ public:
     std::atomic<bool> deleteSpawnedAsk_{false}, despawnPrevious_{false};
     std::vector<std::array<std::uint64_t, 2>> spawnedAll_;
     bool DeleteVehicleRef(const std::uint64_t* ref);
+    // Takes one thing out of the world, in a script thread of the game when
+    // ViceX has a way there (a moment later), else now. False: it couldn't.
+    enum AwayWhat : int { kAwayVehicle, kAwayPerson, kAwayEntity, kKeepHere };
+    bool Away(const std::uint64_t* ref, int what);
+    bool TakeAway(const std::uint64_t* ref, int what);
+    // Asks the game not to clear them away by itself (a mission's entity). Only in a script thread of the game, a
+    // moment later: anywhere else that native faults, which ends ViceX's turn there. Nothing where there's no way in.
+    void KeepHere(const std::uint64_t* ref);
+    bool LeaveToScript(const std::uint64_t* ref, int what);  // false: no way there, or too many waiting
+    void TakeLeaving();  // in a script thread: what Away and KeepHere left to it
+    struct Leaving {
+        std::array<std::uint64_t, 2> ref{};
+        int what = kAwayVehicle;
+    };
+    std::vector<Leaving> leaving_;  // under lock_
+    std::atomic<int> leavingCount_{0};
+    // The vehicle you're in, or the last one spawned; done on the game's next update.
+    void DeleteMine() { deleteMineAsk_ = true; }
+    void DeleteLastSpawned() { deleteLastAsk_ = true; }
+    std::atomic<bool> deleteMineAsk_{false}, deleteLastAsk_{false};
     // The bank balance held where it was (as Lock cash): money paid in as a
     // deposit when it drops (Kerosene's Lock BuckMe).
     void SetBankLock(bool on) { bankLock_ = on; }
@@ -775,8 +795,7 @@ public:
     // address of 32 zeroed bytes the native may write (logged when asked).
     struct Arg {
         enum class Kind : std::uint8_t {
-            Value, Player, Vehicle, LastVehicle, Spawned, Position, VehicleAddress, Out, Partner, PlayerIndex,
-            SpawnedAddress
+            Value, Player, Vehicle, LastVehicle, Spawned, Position, VehicleAddress, Out, Partner, PlayerIndex
         };
         Kind kind = Kind::Value;
         std::uint64_t value = 0;
@@ -787,8 +806,6 @@ public:
     static Arg Car() { return {Arg::Kind::Vehicle, 0}; }
     static Arg LastCar() { return {Arg::Kind::LastVehicle, 0}; }
     static Arg SpawnedCar() { return {Arg::Kind::Spawned, 0}; }
-    // Where the last spawned vehicle's reference is kept: DELETE_ENTITY clears it.
-    static Arg SpawnedAddress() { return {Arg::Kind::SpawnedAddress, 0}; }
     static Arg Pos() { return {Arg::Kind::Position, 0}; }
     static Arg CarAddress() { return {Arg::Kind::VehicleAddress, 0}; }
     static Arg Out() { return {Arg::Kind::Out, 0}; }
@@ -808,6 +825,7 @@ public:
     void Keep(int id, std::uint64_t hash, std::initializer_list<Arg> args, int every);
     void Keep(int id, std::uint64_t hash, const std::vector<Arg>& args, int every);
     void Stop(int id);
+    unsigned long long Updates() const { return updatesDone_.load(std::memory_order_relaxed); }  // of the game, since ViceX is in it
     // What ViceX's work costs on the game's thread, in microseconds per update
     // over the last second: all of it (-1: not known yet), a part of Work by
     // its order there, and the calls kept under an id.
@@ -1206,6 +1224,7 @@ private:
     unsigned long long secondAt_ = 0;
     std::atomic<float> partMicros_[kWorkParts] = {}, heldMicros_[kHeldIds] = {};
     std::atomic<float> workMicros_{-1.0f}, updateRate_{0.0f};
+    std::atomic<unsigned long long> updatesDone_{0};
     void PublishWork(unsigned long long nowMs);
     long long partTotal_[kWorkParts] = {}, partWorst_[kWorkParts] = {};
     long long workTotal_ = 0, workWorst_ = 0, workUpdates_ = 0;
@@ -1226,6 +1245,11 @@ private:
     int HeatLevel();                     // the level the HUD's stars show, -1 unknown
     void SetSeaLevel(float offset);
     void DoSetStat(std::uint32_t base, std::uint32_t perm, std::uint32_t prefix, bool isFloat, float value);
+    void FinishSpawned(unsigned long long frame);
+    void LoadThenSpawn(std::uint64_t model, bool inside);
+    void StepLoading();
+    void ModelWork();  // in a script thread
+    void CallSpawn(std::uint64_t model, bool inside);
     void SettleSpawned(const std::uint64_t* car, bool inFront);
     // Shots: whether the weapon in hand just fired (its next-shot time moved),
     // where the camera looks at a person or vehicle, and an explosion of the
@@ -1343,10 +1367,18 @@ private:
     // The game's thread only.
     struct Spawned {
         std::uint64_t key = 0;  // the model looked for; 0: nothing
-        bool inside = false;
+        bool inside = false, wasIn = false;
+        int settle = 0;  // found and theirs: the tries left to put it in place (FinishSpawned)
         unsigned long long next = 0, until = 0;
         std::uint64_t were[2] = {};  // the vehicle you were in when it was asked: not the new one
     } spawning_;
+    struct Loading {
+        std::uint64_t model = 0;  // 0: nothing
+        bool inside = false, called = false;  // called: only letting the model go is left
+        unsigned long long until = 0;
+    } loading_;  // only while working_ is held
+    enum ModelJob : int { kModelIdle, kModelAsk, kModelLetGo };
+    std::atomic<int> modelJob_{kModelIdle};  // what ModelWork has to do
     std::uint64_t spawned_[2] = {};  // the last vehicle ViceX spawned, once found
     struct WaypointTrip {
         bool on = false;
@@ -1404,6 +1436,7 @@ private:
     // The script hook: the stub near PLAYER_PED_ID's handler, the handler's
     // first eight bytes before and after, the work asked of a script thread.
     std::uint8_t* scriptStub_ = nullptr;
+    bool scriptChained_ = false;  // the host's jump was there first (HostJump.h)
     std::uintptr_t scriptSite_ = 0;
     std::uint64_t scriptBefore_ = 0, scriptAfter_ = 0;
     // Or ViceHook's script, when ViceHook already owns that handler.
@@ -1525,12 +1558,15 @@ private:
     unsigned long long toyTick_ = 0;
     float lastFire_[3] = {};
     struct Camera {
-        bool on = false, failed = false, checked = false;
+        bool on = false, failed = false, checked = false, held = false;
         std::int32_t id = -1;
         float at[3] = {};
         std::uint64_t me[2] = {};
-        unsigned long long tick = 0, frame = 0;
-    } cam_;
+        std::uint32_t thread = 0;  // the game's script it belongs to
+        unsigned long long tick = 0, frame = 0, asked = 0;
+    } cam_;  // only while working_ is held
+    enum CameraJob : int { kCameraIdle, kCameraStart, kCameraFocus, kCameraEnd };
+    std::atomic<int> cameraJob_{kCameraIdle};  // what CameraWork has to do
     std::atomic<float> cameraSpeed_{15.0f};
     struct Slam {
         int step = 0;  // 1 rising, 2 coming down
@@ -1570,6 +1606,7 @@ private:
     void StepToys(unsigned long long frame);
     void EndToy(Toy toy);
     void StepCamera(unsigned long long frame, bool on);
+    void CameraWork();  // in a script thread
     void ToyTelekinesis(Refs& refs, unsigned long long frame);
     void ToySuperPunch(Refs& refs, const float me[3], bool first);
     void ToyIgnition(Refs& refs);
@@ -1609,7 +1646,15 @@ private:
     bool StoryOwned(const std::uint64_t ref[2]);
     void Push(const Around& a, bool vehicle, float vx, float vy, float vz);
     float GroundUnder(float x, float y, float z);
-    int Smoke(const float at[3], float scale);
+    struct Puff {
+        bool used = false, over = false;  // over: to be taken away
+        int handle = 0;  // the game's; 0 not started yet, -1 it couldn't
+        float at[3] = {}, scale = 1.0f;
+    };
+    std::array<Puff, 32> smokes_{};  // 4 meteors, 16 of the tornado, 10 of the black hole; only while working_ is held
+    std::atomic<int> smokesAsked_{0};
+    int Smoke(const float at[3], float scale);  // 0: no room, or no way to a script thread
+    void SmokeWork();  // in a script thread
     void MoveSmoke(int smoke, const float at[3]);
     void EndSmoke(std::vector<int>& smoke);
     void SafeLanding();  // unhurt for about ten seconds, then as God mode says

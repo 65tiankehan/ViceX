@@ -5,7 +5,8 @@
 // settings, profiles, favorites, search and both styles; the clock (World:
 // Time and Freeze time, GameClock.h); and, with darner's DARNER_TRAINER=1,
 // the controller's menu buttons held back from the game while the menu is
-// open (DarnerPadHold.h; in VODKA, which has no page for it, XInputPadHold.h).
+// open (DarnerPadHold.h; in VODKA, which has no page for it, XInputPadHold.h,
+// SdlPadHold.h and HidPadHold.h).
 //
 // What doesn't yet: the rest of what changes the game. GTA VI under darner
 // has no script loader and no native database, so each game function has to
@@ -21,6 +22,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/IGame.h"
@@ -28,6 +30,9 @@
 #include "gta6/Host.h"
 #include "gta6/ImportSlots.h"
 #include "gta6/MenuKeyBlock.h"
+#include "gta6/HidPadHold.h"
+#include "gta6/Pads.h"
+#include "gta6/SdlPadHold.h"
 #include "gta6/XInputPadHold.h"
 #include "gta6/MenuSounds.h"
 #include "gta6/GameClock.h"
@@ -36,6 +41,7 @@
 #include "gta6/GameActions.h"
 #include "gta6/GamePlayer.h"
 #include "gta6/Overlay.h"
+#include "gta6/PicturePack.h"
 #include "gta6/Challenges.h"
 #include "gta6/SavedLists.h"
 #include "gta6/CrashReport.h"
@@ -66,6 +72,8 @@ public:
     bool OnSpawnPage(const std::string& optionKey) const;
 
     Overlay& Screen() { return overlay_; }
+    // Polled once a frame by the loop (CoreMain.cpp); the options read what it saw.
+    Pads& Controllers() { return pads_; }
     // True once after the text prompt was used, so keys typed into it
     // (Enter, Backspace) can be dropped instead of reaching the menu.
     bool ConsumeTextInput();
@@ -74,9 +82,11 @@ public:
     bool ReadProfileFile(const std::string& name, std::string& text) override;
     bool WriteProfileFile(const std::string& name, const std::string& text) override;
     std::string WhyNot(const std::string& optionKey) override;
+    std::string DefaultKey(const std::string& setting) override { return HostDefaultKey(host_, setting); }
     // For the feature list (tools/dev/vicex-features.cpp), built without a
     // game: every option counts as supported, so the whole menu is built.
     void ListEverything() { listEverything_ = true; }
+    void ListVehicles() { catalog_ = ReadVehicleList(); }  // the same tools: the spawner's pages without a game
     float GameFps() override;
     // What the menu says beside an option: that it stays in the save, and what it costs while on.
     std::string OptionNote(const std::string& key, bool on) override;
@@ -209,6 +219,11 @@ public:
     bool ChangedChoices(std::string& key, std::vector<std::string>& choices) override;
     bool TakeNotice(std::string& text) override;
 
+    std::vector<std::pair<const char*, double>> Readings() override;
+    std::vector<std::string> TakeTrouble() override { return std::exchange(trouble_, {}); }
+    void SetUnattended(bool on) override { unattended_ = on; }
+    void SetMenuDraws(int perSecond) override { overlay_.MostDraws(perSecond); }
+
     std::string LoadSettings() override;
     void SaveSettings(const std::string& text) override;
 
@@ -287,6 +302,8 @@ private:
     std::string SaveAllStats(const std::vector<GameActions::Stat>& stats, bool faulted) const;
     void FreezeRecord(bool on);
     std::vector<std::string> notices_;  // for TakeNotice
+    bool unattended_ = false;           // the self-test is on (core/AutoTest.h)
+    std::vector<std::string> trouble_;  // for TakeTrouble
     // The wardrobe's lists, filled in from the game's thread (ChangedChoices).
     int wardrobeKind_ = 0;
     std::vector<GameActions::NamedPiece> wardrobePieces_, wardrobeWorn_;
@@ -326,6 +343,7 @@ private:
     std::vector<Scene> scenes_;
     int savingScene_ = -1;
     std::string PictureFile(const std::string& name) const;
+    void FindPicture(const std::string& name);
     void ReadPictures();
     void TakePicture(const std::string& name, unsigned long long inMs);
     void ForgetPicture(const std::string& file);
@@ -341,6 +359,8 @@ private:
     std::vector<PictureSlot> slots_;
     std::set<std::string> pictureFiles_;  // in vicex\pictures, without the ending
     std::string askedPicture_, askedPictureFile_, lastSpawn_;
+    std::uint64_t askedPackKey_ = 0;  // askedPicture_ comes from pack_
+    PicturePack pack_;                // the vehicles' pictures that come with ViceX
     int picturesMode_ = 0;  // Pictures > Take pictures
     struct Shot {
         std::string file;
@@ -362,8 +382,8 @@ private:
     void ShowTraining(const std::vector<std::uint32_t>& levels);
     void KeepMore();       // brake power, the spawn limit and the spread picks
     void DrawEspArrows();
-    static bool BrakeHeld();
-    static void PedalsHeld(bool& gas, bool& brake);  // for cruise control; the handbrake counts as the brake
+    bool BrakeHeld();
+    void PedalsHeld(bool& gas, bool& brake);  // for cruise control; the handbrake counts as the brake
     // ---------- Gta6GameFun.cpp: chaos mode, challenges, drive timers, names ----------
     static void AddFunPages(std::vector<GamePage>& pages);
     static void AddFunOptions(std::vector<GameOption>& options);
@@ -399,7 +419,7 @@ private:
     bool WriteText(const char* name, const std::string& text);
     enum : int { kFoundPlace, kFoundClothes, kFoundItem, kFoundWeapon };  // Found::kind
     void KeepRiotOnYou();
-    static void ReadFlyKeys(float& forward, float& right, float& up, bool& fast);
+    void ReadFlyKeys(float& forward, float& right, float& up, bool& fast);
     static const char* PersonLabel(int pick);  // the kinds of people; nullptr past the last
     static std::uint64_t PersonModel(int pick);
     std::string ReadTextFile(const char* name) const;
@@ -488,7 +508,11 @@ private:
     Overlay overlay_;
     Host host_ = CurrentHost();
     DarnerPadHold padHold_;                        // darner and larp (their trainer page)
-    XInputPadHold xinputHold_{HoldsPadOnImport(host_, LarpTrainerPageOn(), DarnerNative() != nullptr)};  // no trainer page: the host's XInput import instead
+    // No trainer page: ViceX holds them itself, on each way the host reads a controller.
+    XInputPadHold xinputHold_{HoldsPadOnImport(host_, TrainerPageOn(host_), NativeHost() != nullptr), KeepsXInputGetStateEx(host_)};
+    SdlPadHold sdlHold_{HoldsPadOnImport(host_, TrainerPageOn(host_), NativeHost() != nullptr)};
+    HidPadHold hidHold_{HoldsPadOnImport(host_, TrainerPageOn(host_), NativeHost() != nullptr)};
+    Pads pads_;
     MenuKeyBlock keyBlock_;
 
     GameImage image_;

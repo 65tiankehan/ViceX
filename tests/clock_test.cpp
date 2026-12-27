@@ -163,14 +163,58 @@ void HostTests() {
               HostFromExeName(L"victory.exe") == Host::DarlingLucia && HostFromExeName(L"victory-amd.exe") == Host::Bogdy &&
               HostFromExeName(L"bogdy.exe") == Host::Bogdy,
           "Tequila, DarlingLucia (its launcher starts victory.exe) and victory-bogdy too");
+    Check(HostFromExeName(L"victory-suspect.exe") == Host::Suspect && HostFromExeName(L"victory-suspect-znver5.exe") == Host::Suspect &&
+              HostFromExeName(L"coroq-engine.exe") == Host::Coroq && HostFromExeName(L"coroq-engine-znver4.exe") == Host::Coroq,
+          "VIctory Suspect and CoroQ, and their builds for one processor");
+    Check(HostFromExeName(L"kelvaroq-engine.exe") == Host::Kelvaroq && HostFromExeName(L"Kelvaroq.exe") == Host::Unknown &&
+              HostFromExeName(L"kelvaroq-cli.exe") == Host::Unknown && HostFromExeName(L"kelvaroq-watch.exe") == Host::Unknown,
+          "Kelvaroq's game, not its launcher nor its helpers");
+    Check(HostFromExeName(L"bogdy-engine.exe") == Host::BogdyNvidia && HostFromExeName(L"Bogdy-Engine-znver5.exe") == Host::BogdyNvidia &&
+              HostFromExeName(L"bogdy-cli.exe") == Host::Unknown && HostFromExeName(L"bogdy-desktop.exe") == Host::Unknown &&
+              HostFromExeName(L"bogdy-nvprofile.exe") == Host::Unknown && vicex::gta6::KeepsXInputGetStateEx(Host::BogdyNvidia) &&
+              !vicex::gta6::KeepsXInputGetStateEx(Host::Bogdy) && vicex::gta6::HoldsPadOnImport(Host::BogdyNvidia, false),
+          "victory-bogdy's edition for NVIDIA cards, not its helpers");
+    Check(vicex::gta6::KeepsXInputGetStateEx(Host::Coroq) && vicex::gta6::KeepsXInputGetStateEx(Host::Kelvaroq) &&
+              !vicex::gta6::KeepsXInputGetStateEx(Host::Vodka) && !vicex::gta6::KeepsXInputGetStateEx(Host::Suspect),
+          "CoroQ and Kelvaroq may keep an XInputGetStateEx of their own");
+    Check(HostFromExeName(L"leonida.exe") == Host::Mandy && HostFromExeName(L"Leonida-Native-Game.exe") == Host::Mandy &&
+              HostFromExeName(L"leonida-native.exe") == Host::Unknown && HostFromExeName(L"mandy-launcher.exe") == Host::Unknown &&
+              HostFromExeName(L"Mandy.exe") == Host::Unknown && !vicex::gta6::KeepsXInputGetStateEx(Host::Mandy),
+          "Mandy's game with either engine, not its launcher nor what prepares the native one");
+    Check(HostFromExeName(L"VIctory-Suspect-Launcher.exe") == Host::Unknown && HostFromExeName(L"suspect-launcher.exe") == Host::Unknown &&
+              HostFromExeName(L"Coroq.exe") == Host::Unknown && HostFromExeName(L"coroq-cli.exe") == Host::Unknown,
+          "their launchers aren't the game");
     Check(HostFromExeName(L"larp-launcher.exe") == Host::Unknown && HostFromExeName(L"DarlingLucia Launcher.exe") == Host::Unknown,
           "their launchers aren't");
     using vicex::gta6::HoldsPadOnImport;
     Check(HoldsPadOnImport(Host::Vodka, false) && HoldsPadOnImport(Host::Tequila, false) && HoldsPadOnImport(Host::DarlingLucia, false) &&
-              HoldsPadOnImport(Host::Bogdy, false) && HoldsPadOnImport(Host::Larp, false),
+              HoldsPadOnImport(Host::Bogdy, false) && HoldsPadOnImport(Host::Larp, false) &&
+              HoldsPadOnImport(Host::Suspect, false) && HoldsPadOnImport(Host::Coroq, false) && HoldsPadOnImport(Host::Kelvaroq, false) &&
+              HoldsPadOnImport(Host::Mandy, false),
           "without a page for trainers, the pad is held on the host's import");
     Check(!HoldsPadOnImport(Host::Larp, true) && !HoldsPadOnImport(Host::Darner, false) && !HoldsPadOnImport(Host::Unknown, false),
           "larp with its page, darner and an unknown program are left alone");
+    Check(!HoldsPadOnImport(Host::Suspect, true) && !HoldsPadOnImport(Host::Mandy, true), "so are VIctory Suspect and Mandy with theirs");
+    Check(HoldsPadOnImport(Host::Mandy, true, true), "but not Mandy's native engine, which has none");
+    using vicex::gta6::TrainerPageOn;
+    SetEnvironmentVariableW(L"SUSPECT_TRAINER", L"1");
+    SetEnvironmentVariableW(L"LARP_TRAINER", nullptr);
+    Check(TrainerPageOn(Host::Suspect) && !TrainerPageOn(Host::Larp) && !TrainerPageOn(Host::Coroq), "each host's own switch for the page");
+    SetEnvironmentVariableW(L"SUSPECT_TRAINER", nullptr);
+    Check(!TrainerPageOn(Host::Suspect), "and off without it");
+    SetEnvironmentVariableW(L"LEONIDA_TRAINER", nullptr);
+    SetEnvironmentVariableW(L"DARNER_TRAINER", nullptr);
+    using vicex::gta6::HostDefaultKey;
+    Check(std::string(HostDefaultKey(Host::Mandy, "menu.open_key")) == "F9" && std::string(HostDefaultKey(Host::Mandy, "menu.wheel_key")) == "F11" &&
+              *HostDefaultKey(Host::Mandy, "menu.prompt_key") == 0 && *HostDefaultKey(Host::Vodka, "menu.open_key") == 0,
+          "on Mandy, whose own are F1, F3, F4 and F7, the menu starts with F9 and the wheel with F11");
+    Check(!TrainerPageOn(Host::Mandy), "Mandy's is off by default");
+    SetEnvironmentVariableW(L"DARNER_TRAINER", L"1");
+    Check(TrainerPageOn(Host::Mandy) && !TrainerPageOn(Host::Larp), "and on with darner's switch, which Mandy listens to");
+    SetEnvironmentVariableW(L"DARNER_TRAINER", nullptr);
+    SetEnvironmentVariableW(L"LEONIDA_TRAINER", L"1");
+    Check(TrainerPageOn(Host::Mandy), "or its own");
+    SetEnvironmentVariableW(L"LEONIDA_TRAINER", nullptr);
     Check(HostFromExeName(L"VODKA.EXE") == Host::Vodka, "in any case");
     Check(HostFromExeName(L"vodka-launcher.exe") == Host::Unknown && HostFromExeName(L"clock_test.exe") == Host::Unknown &&
               HostFromExeName(L"") == Host::Unknown,
@@ -246,12 +290,56 @@ void XInputHoldHookTests() {
     Check(imported() == real, "ViceX stopping gives the import back");
 }
 
+// XInputGetStateEx as CoroQ has it: looked up by its number and kept in the
+// program's own data, from its first look at a controller on.
+void* volatile g_keptGetStateEx = nullptr;
+
+void XInputKeptTests() {
+    using vicex::gta6::XInputPadHold;
+    using GetStateEx = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
+    const HMODULE xinput = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    void* const real = xinput == nullptr ? nullptr : reinterpret_cast<void*>(GetProcAddress(xinput, MAKEINTRESOURCEA(100)));
+    Check(real != nullptr, "Windows has XInputGetStateEx");
+    if (real == nullptr) return;
+    XINPUT_STATE state{};
+    const DWORD realResult = reinterpret_cast<GetStateEx>(real)(0, &state);
+    {
+        XInputPadHold hold(true);
+        g_keptGetStateEx = real;
+        hold.MenuOpenThisFrame();
+        Check(g_keptGetStateEx == real, "in the other hosts, a kept XInputGetStateEx isn't looked for");
+    }
+    g_keptGetStateEx = nullptr;
+    {
+        XInputPadHold hold(true, true);
+        hold.MenuOpenThisFrame();
+        g_keptGetStateEx = real;  // the host's first look at a controller comes later
+        hold.MenuOpenThisFrame();
+        Check(g_keptGetStateEx == real, "it's looked for once each time the menu opens, not in every frame");
+        Sleep(400);  // the menu closed
+        hold.MenuOpenThisFrame();
+        Check(g_keptGetStateEx != real, "CoroQ's kept XInputGetStateEx is hooked the next time it opens");
+        const auto asked = reinterpret_cast<GetStateEx>(g_keptGetStateEx);
+        const DWORD result = asked(0, &state);
+        Check(result == realResult, "and gives the real function's answer");
+        if (result == ERROR_SUCCESS) {
+            Check((state.Gamepad.wButtons & vicex::gta6::kPadMenuButtons) == 0, "with none of the menu's buttons");
+        }
+        Check(asked(XUSER_MAX_COUNT, &state) != ERROR_SUCCESS, "a pad that can't exist stays an error there too");
+    }
+    Check(g_keptGetStateEx == real, "ViceX stopping gives it back");
+    g_keptGetStateEx = nullptr;
+}
+
 // What the game's files are called in memory, by host.
 void ImageNameTests() {
     using vicex::gta6::IsGameImageName;
     Check(IsGameImageName(L"darner-image-fedcba9876543210.dll") && IsGameImageName(L"larp-image-0123456789abcdef.dll") &&
               IsGameImageName(L"tequila-image-0123456789abcdef.dll") && IsGameImageName(L"bogdy-image-0123456789abcdef.dll") &&
-              IsGameImageName(L"larp-image-0123456789ABCDEF.DLL"),
+              IsGameImageName(L"larp-image-0123456789ABCDEF.DLL") &&
+              IsGameImageName(L"suspect-image-0123456789abcdef.dll") && IsGameImageName(L"coroq-image-0123456789abcdef.dll") &&
+              IsGameImageName(L"kelvaroq-image-0123456789abcdef.dll") &&
+              IsGameImageName(L"leonida-image-0123456789abcdef.dll"),
           "each host's name for the game is known");
     Check(!IsGameImageName(L"-image-0123456789abcdef.dll") && !IsGameImageName(L"disk-image-tools.dll") &&
               !IsGameImageName(L"larp-image-0123456789abcdef.exe") && !IsGameImageName(L"vicex_core.dll") && !IsGameImageName(L""),
@@ -270,9 +358,16 @@ void TitleTests() {
           "post-merge darner's title: frame generation's rate, the one on screen");
     Check(FpsFromDarnerTitle(L"Americas | larp 61 fps 16.4 ms/frame 5130 draws/frame") == 61.0f, "larp's title");
     Check(FpsFromDarnerTitle(L"Americas | DarlingLucia 60 fps 16.6 ms/frame 5130 draws/frame") == 60.0f, "DarlingLucia's");
+    Check(FpsFromDarnerTitle(L"Americas | Mandy 2.2.1 59 fps 16.9 ms/frame 5130 draws/frame") == 59.0f, "Mandy's, after its version");
     Check(FpsFromDarnerTitle(L"Americas | 58 fps 17.2 ms/frame 5130 draws/frame") == 58.0f, "Tequila's, with no name");
     Check(FpsFromDarnerTitle(L"GRAND THEFT AUTO 6 - BY BOGDY | bogdy 57 fps 17.5 ms/frame 5130 draws/frame") == 57.0f, "victory-bogdy's");
     Check(FpsFromDarnerTitle(L"Americas | DarlingLucia 60 fps (frame gen 118 fps) 16.6 ms/frame") == 118.0f, "with frame generation");
+    Check(FpsFromDarnerTitle(L"VIctory Suspect - NVIDIA Edition v2.4.0 | 26.2 Real FPS") == 26.2f &&
+              FpsFromDarnerTitle(L"VIctory Suspect v2.4.0 | 118.0 Real FPS") == 118.0f,
+          "VIctory Suspect's");
+    Check(FpsFromDarnerTitle(L"VIctory Suspect v2.4.0 | -- Real FPS") < 0.0f && FpsFromDarnerTitle(L"VIctory Suspect v2.4.0") < 0.0f &&
+              FpsFromDarnerTitle(L"60 Real FPS") < 0.0f,
+          "and none while it has none");
     Check(FpsFromDarnerTitle(L"GRAND THEFT AUTO 6 - BY BOGDY") < 0.0f && FpsFromDarnerTitle(L"Americas | capped at 60 fps") < 0.0f &&
               FpsFromDarnerTitle(L"60 fps 16 ms/frame | Americas") < 0.0f,
           "a title without a host's rate: none");
@@ -298,6 +393,7 @@ int wmain(int argc, wchar_t** argv) {
     HostTests();
     XInputHoldLogicTests();
     XInputHoldHookTests();
+    XInputKeptTests();
     ImageNameTests();
     TitleTests();
 

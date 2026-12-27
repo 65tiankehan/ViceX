@@ -1,5 +1,30 @@
 # Changelog
 
+## ViceX 2.2.0
+
+A picture of every vehicle, what you use most first, PlayStation controllers, four more game builds, and fixes found by trying every option in the game.
+
+- **The menu opens on Essentials**: spawn a vehicle, god mode, never wanted, infinite ammo, super jump, time, weather, fix everything, repair, all weapons and the waypoint, in one place. It used to open on Favorites, empty until you pinned something. Favorites, Recent and On now follow it.
+- **What's used most comes first in every section**: Vehicles starts with Spawn vehicle, Saved vehicles and Repair instead of Radio and Parts, and the pages for a few players are last. In pages such as Money, Ammo or Traffic, what goes together is together. No option was removed or renamed: your favorites, keys and settings stay.
+- **Easier to read**: the option's description has room for three lines instead of two, and the small texts are bigger and clearer. Missions and Tools have icons of their own.
+- **PS4 and PS5 controllers work the menu**, by cable or Bluetooth, with nothing else to install: R1 + D-pad right opens it, the D-pad moves, cross selects, circle goes back and square pins. Flying, the autopilot and the shortcuts on a controller take them too. ViceX only read Xbox controllers before, and only the first one: now it reads them all. We've only seen a PS5 one by cable found in the game: tell us how yours goes.
+- **The menu's controller buttons stay away from the game** in more cases: also when the game build reads controllers through SDL, or a PlayStation one directly.
+- **VIctory Suspect, CoroQ and Kelvaroq**: `install.bat` has them in its menu, **[7]**, **[8]** and **[9]** (showing the folder is now **[F]**), and `update.bat` and `restore-save.bat` know them too. ViceX knows their programs, copies their saves, reads VIctory Suspect's frame rate and keeps the menu's controller buttons from the game there. **CoroQ starts only the mods you switch on**: after installing, open the game's page in CoroQ, then its Mods tab, and switch `vicex.dll` on. **So does Kelvaroq**: open Mods in its left column, click Refresh, and switch `vicex.dll` on. **We haven't tried ViceX in the game in any of the three yet.**
+- **victory-bogdy's edition for NVIDIA cards** is an engine of its own, made from CoroQ. ViceX knows it now, copies its saves and keeps the menu's controller buttons from the game there. `install.bat` finds it under **[5]** and puts ViceX in `%LOCALAPPDATA%\Bogdy\mods`. It starts only the mods you switch on: open **Mods** in its launcher and switch `vicex.dll` on. **We haven't tried ViceX in the game there yet.**
+- **DarlingLucia's portable copy**: `install.bat` put ViceX where its launcher doesn't look. It now goes to that copy's own `Data\Mods`, and mods are allowed in its own settings.
+- **`install.bat` finds more games by itself**: one in an unusual folder, or running as administrator, is found by where Windows remembers it was started from.
+- **Mandy**: `install.bat` has it in its menu, **[M]**, and `update.bat` and `restore-save.bat` know it too. There's nothing to switch on. **There the menu opens with <kbd>F9</kbd> and the quick wheel with <kbd>F11</kbd>**, because <kbd>F3</kbd> and <kbd>F4</kbd> are Mandy's own. ViceX copies its saves, reads its frame rate and keeps the menu's keys and controller buttons from the game. When its **F1 › Online** starts, ViceX turns itself off until you start the game again, as in darner's. Mandy's experimental native engine loads mods from its 2.2.2 on, from the same folders: ViceX is ready for it, not tested yet. **We haven't tried ViceX in the game there yet.**
+- **LarpMoreBetter**: that build puts code of its own in two of the game's functions, so ViceX left them alone, and with them what needs to run as one of the game's scripts. ViceX now works together with that code.
+- **LarpMoreBetter 0.9**: it now turns your game into a program of its own, `larp.exe` beside its launcher, with no `bin` folder. `install.bat` 2.1.1 said it wasn't a game build, and ViceX copied there by hand never found the game: F4 did nothing. Both know it now: drag `larp.exe` or `larp-launcher.exe` onto `install.bat`'s window if it doesn't find it by itself. Tried in the game in 0.9.1, 41 tries one after another without a crash.
+- **Deleting vehicles, people and objects** goes through the game's own script thread when there is one, which is where the game expects it.
+- **Bodyguards** were only passers-by since 2.0.0: whoever came had no weapon, didn't follow you and didn't defend you. They're bodyguards again.
+- **Free camera** never started: the game only gives a camera to one of its own scripts, and ViceX now asks from there.
+- **Spawning vehicles** could leave one half placed, and after the third time teleports stopped working until the game was started again. ViceX now waits until the vehicle is ready.
+- **Spawning vehicles** no longer stops the picture for a moment: the game loads the vehicle first.
+- **Meteor shower**, **Tornado** and **Black hole** have their smoke.
+- **Play as** could leave ViceX stuck: you became the other person and then no option answered until the game was started again.
+- **A picture of every vehicle** beside the menu while you choose it in **Vehicles › Spawn vehicle**, before you've ever spawned it. The pictures come with ViceX and are from [rage.tools](https://rage.tools), cropped and put on one background. **Picture of the last vehicle** still puts your own in its place, and **Tools › Pictures** turns them off. ViceX no longer hides the menu for a moment to photograph a vehicle it already has a picture of.
+
 ## ViceX 2.1.1
 
 Fixes for what players reported.

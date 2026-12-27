@@ -141,7 +141,10 @@ bool FindRecord(const std::string& crashesLog, unsigned long process, long long 
 
 Verdict Judge(const Record& record, const std::vector<std::string>& mods, bool native) {
     const auto isGame = [native](const std::string& module) { return IsGame(module) || (native && IsHost(module)); };
-    const auto isHost = [native](const std::string& module) { return native ? Starts(module, "darner_native") : IsHost(module); };
+    const auto isHost = [native](const std::string& module) {
+        if (!native) return IsHost(module);
+        return Starts(module, "darner_native") || Starts(module, "leonida_native") || Starts(module, "larp_runtime") || Starts(module, "larp_hal");
+    };
     Verdict verdict;
     std::vector<std::string> modules;
     if (const auto at = record.what.find(" at "); at != std::string::npos) {

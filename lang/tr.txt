@@ -1408,6 +1408,8 @@ Search = Ara
 Hologram = Hologram
 Partner = Partner
 Favorites = Favoriler
+Essentials = Temel
+What you'll reach for most, in one place = En çok kullanacakların tek yerde
 On now = Şu an açık
 Every option that's on, what it costs, and one row to turn them all off = Açık olan her seçenek, maliyeti ve hepsini kapatan bir satır
 Turn everything off = Her şeyi kapat
@@ -2151,7 +2153,7 @@ Sidebar lists the sections beside their options. Aurora and Obsidian are one lis
 A light traces the X in the menu's header once each time the menu opens = Menü her açıldığında başlıktaki X'in üzerinden bir kez ışık geçer
 Keyboard key that opens ViceX = ViceX'i açan klavye tuşu
 Gamepad open = Gamepad ile aç
-Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game = ViceX'i açan gamepad düğmeleri (LS + RS: iki çubuğa da bas); Kapalı gamepad'i oyuna bırakır
+Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game = ViceX'i açan gamepad düğmeleri. PlayStation'da: R1 + sağ, L1 + R1 veya L3 + R3 (iki çubuk da basılı). Kapalı gamepad'i oyuna bırakır
 RB + right = RB + sağ
 LB + RB = LB + RB
 LS + RS = LS + RS

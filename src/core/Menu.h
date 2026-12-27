@@ -91,6 +91,11 @@ public:
     // recent options. Returns how many options were removed.
     int RemoveUnsupported(const std::function<bool(const std::string& key)>& supported);
 
+    // Puts a page's rows in the order of these labels. "*" stands for the
+    // options not named and ">" for the pages not named; without them, those
+    // go last, the options first. Rows not named keep the order they had.
+    void ArrangePage(int page, const std::vector<std::string>& order);
+
     // Search: results go to this page. ShowSearchResults fills and opens it and
     // returns how many matched: the rows with the words in their name, then
     // each matching pick of a list as a row of its own, then `more` (what the
@@ -103,6 +108,9 @@ public:
     // Quick access: pages that list the player's favorites and recent options.
     // They are rebuilt each time they open.
     void EnableQuickAccess(int favoritesPage, int recentPage);
+    // A page of options that live elsewhere in the menu, named by key: what
+    // most players look for first. Keys this game doesn't have are left out.
+    void EnableEssentials(int page, std::vector<std::string> keys);
     // The page that lists what's on. Call it once every option is in the
     // menu; `skip` names the options that only set how others behave.
     void EnableActivePage(int page, const std::function<bool(const std::string& key)>& skip);
@@ -152,7 +160,7 @@ public:
     const MenuItem* SelectedItem() const;
     int PageCount() const { return static_cast<int>(pages_.size()); }
     const Page& GetPage(int page) const { return pages_.at(static_cast<std::size_t>(page)); }
-    // Search, Favorites and Recent: pages that fill themselves when opened.
+    // Search, Essentials, Favorites, Recent and On now: pages that fill themselves when opened.
     bool IsDynamicPage(int page) const;
     brand::Rgba TargetAccent(double nowMs) const;
     brand::Rgba CurrentAccent() const { return accent_.Value(); }  // mid-animation color
@@ -174,6 +182,8 @@ public:
     // Told each row the player uses ("Page/Label", and on or off), before its
     // action runs: if the action brings the game down, it's the last line.
     std::function<void(const std::string&)> trace;
+    // Told every notice, for the self-test (core/AutoTest.h).
+    std::function<void(const std::string&)> heard;
     // A few words about the selected option, shown before its help line (in
     // the Sidebar look, beside its state). Already translated; empty for none.
     std::function<std::string(const std::string& key, bool on)> note;
@@ -217,6 +227,8 @@ private:
     std::vector<Page> pages_;
     std::vector<Level> stack_;
     int searchPage_ = -1;
+    int essentialsPage_ = -1;
+    std::vector<std::string> essentials_;  // keys
     int favoritesPage_ = -1;
     int recentPage_ = -1;
     int activePage_ = -1;

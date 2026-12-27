@@ -23,7 +23,7 @@ constexpr const char* kSessionFile = "session.txt";
 constexpr const char* kReportFile = "last-crash.txt";
 
 // After the host's name in a session where the game was the process's exe
-// (Darner Native).
+// (Darner Native, Mandy's native engine).
 constexpr const char* kNativeMark = " (Native)";
 
 struct Session {

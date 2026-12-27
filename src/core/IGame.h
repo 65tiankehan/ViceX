@@ -36,6 +36,7 @@ enum class Icon {
     // One per section, before its name on the main menu.
     SectionFavorites, SectionRecent, SectionPlayer, SectionVehicles, SectionWeapons, SectionWorld,
     SectionTeleport, SectionPartner, SectionDisplay, SectionSettings, SectionActive,
+    SectionEssentials, SectionMissions, SectionTools,
     // Light, made in memory and drawn in any color at no extra cost (the
     // menu's glows, shadows and sheens). Fade<Way>: brightest on the opposite
     // side, fading towards <Way>. Soft<Corner>: brightest at the corner that
@@ -180,6 +181,11 @@ public:
     // Why an option Supports() refuses isn't there, in one short line for
     // Settings > Not available here (docs/v2, REQ-UX-002).
     virtual std::string WhyNot(const std::string& /*optionKey*/) { return "The game code it needs wasn't found in this game build"; }
+
+    // The key a setting ("menu.open_key", "menu.wheel_key") starts with where the
+    // menu's own default is taken by the host. Empty: the menu's default. A key
+    // the player chose always wins.
+    virtual std::string DefaultKey(const std::string& /*setting*/) { return {}; }
 
     // Screen: the drawing functions are in Canvas, above.
     // Asks the player to type something. Returns false if they cancel.
@@ -346,6 +352,16 @@ public:
     virtual bool DrawPicture(const std::string& /*name*/, float /*x*/, float /*y*/, float /*width*/, float /*height*/,
                              float /*alpha*/) { return false; }
     virtual bool HasPicture(const std::string& /*name*/) { return false; }
+
+    // ---- The self-test (core/AutoTest.h), only for developing ViceX ----
+    // What the game says of itself now, by name: health (0 to 1), wanted, x, y, z, vehicle, updates...
+    virtual std::vector<std::pair<const char*, double>> Readings() { return {}; }
+    // The lines about something that went wrong on the game's side since the last call.
+    virtual std::vector<std::string> TakeTrouble() { return {}; }
+    // Nobody is there to type: RequestText answers no at once.
+    virtual void SetUnattended(bool /*on*/) {}
+    // The most times a second the menu is drawn; 0: as often as it changes. For the self-test's measuring.
+    virtual void SetMenuDraws(int /*perSecond*/) {}
 
     // Storage for the player's ViceX settings, as text.
     virtual std::string LoadSettings() = 0;

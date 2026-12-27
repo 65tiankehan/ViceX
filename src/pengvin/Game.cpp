@@ -832,7 +832,7 @@ std::vector<GamePage> Game::GamePages() {
         {"Police", brand::kWorld, Icon::SectionWorld, "World"},
         {"Camera and HUD", brand::kDisplay, Icon::SectionDisplay, "Display"},
         {"Radio", brand::kVehicles, Icon::SectionVehicles, "Vehicles"},
-        {"Tools", brand::kFavorites, Icon::SectionSettings, "", "ViceX"},
+        {"Tools", brand::kFavorites, Icon::SectionTools, "", "ViceX"},
     };
 }
 

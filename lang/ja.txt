@@ -1408,6 +1408,8 @@ Search = 検索
 Hologram = ホログラム
 Partner = パートナー
 Favorites = お気に入り
+Essentials = 基本
+What you'll reach for most, in one place = よく使うものをひとまとめに
 On now = 現在オン
 Every option that's on, what it costs, and one row to turn them all off = オンの項目とその負荷、すべてオフにする行を表示します
 Turn everything off = すべてオフにする
@@ -2151,7 +2153,7 @@ Sidebar lists the sections beside their options. Aurora and Obsidian are one lis
 A light traces the X in the menu's header once each time the menu opens = メニューを開くたびに、見出しのXを光が1回なぞります
 Keyboard key that opens ViceX = ViceXを開くキーボードのキー
 Gamepad open = ゲームパッドで開く
-Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game = ViceXを開くボタン (LS + RS: 両スティックを押し込む)。オフならゲーム専用になります
+Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game = ViceXを開くボタン。PlayStationではR1 + 右、L1 + R1、またはL3 + R3 (両スティックを押し込む)。オフならゲーム専用になります
 RB + right = RB + 右
 LB + RB = LB + RB
 LS + RS = LS + RS

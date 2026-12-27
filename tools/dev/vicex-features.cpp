@@ -3,6 +3,12 @@
 //
 //   vicex-features.exe <data folder> <out folder>
 //   vicex-features.exe <data folder> --check-addons <folder>
+//   vicex-features.exe <data folder> --plan-tests
+//   vicex-features.exe <data folder> --outline
+//
+// The last one prints the menu as a player finds it, page by page and in
+// order. The one before it prints what the self-test (core/AutoTest.h) would try, one a
+// line, as if every option were there.
 //
 // The second one checks that every line of the add-ons in a folder is an
 // option of this menu with a value it has.
@@ -29,6 +35,7 @@
 #include <string>
 
 #include "core/AddOns.h"
+#include "core/AutoTest.h"
 #include "core/Lang.h"
 #include "core/Menu.h"
 #include "core/Trainer.h"
@@ -105,6 +112,19 @@ void WritePage(std::ofstream& out, const vicex::Menu& menu, int page, int depth,
     }
 }
 
+void Outline(const vicex::Menu& menu, int page, int depth, std::set<int>& seen) {
+    for (const auto& item : menu.GetPage(page).items) {
+        const char* kind = item.type == vicex::ItemType::Submenu  ? ">"
+                           : item.type == vicex::ItemType::Toggle ? "on/off"
+                           : item.type == vicex::ItemType::Choice ? "choice"
+                                                                  : "action";
+        std::printf("%*s%s  [%s]\n", depth * 4, "", item.label.c_str(), kind);
+        if (item.type == vicex::ItemType::Submenu && item.target >= 0 && seen.insert(item.target).second) {
+            Outline(menu, item.target, depth + 1, seen);
+        }
+    }
+}
+
 bool GoodStep(const vicex::Menu& menu, const std::string& key, const std::string& value) {
     const vicex::MenuItem* item = menu.FindItem(key);
     if (item == nullptr || item->type == vicex::ItemType::Submenu) {
@@ -151,8 +171,10 @@ int wmain(int argc, wchar_t** argv) {
     const std::filesystem::path data = argv[1], out = argv[2];
     std::error_code error;
     const bool check = out == L"--check-addons";
+    const bool planTests = out == L"--plan-tests";
+    const bool outline = out == L"--outline";
     if (check && argc < 4) return 2;
-    if (!check) std::filesystem::create_directories(out, error);
+    if (!check && !planTests && !outline) std::filesystem::create_directories(out, error);
 
     Gdiplus::GdiplusStartupInput input;
     ULONG_PTR gdiplus = 0;
@@ -165,7 +187,18 @@ int wmain(int argc, wchar_t** argv) {
         vicex::Trainer trainer(game);
         const vicex::Menu& menu = trainer.GetMenu();
         if (check) result = CheckAddOns(menu, argv[3]);
-        for (int language = 0; !check && language < vicex::lang::kLanguageCount; ++language) {
+        if (outline) {
+            std::set<int> seen;
+            Outline(menu, 0, 0, seen);
+        }
+        if (planTests) {
+            const auto plan = vicex::autotest::MakePlan(menu, game, {});
+            for (const auto& test : plan.cases) {
+                std::printf("try\t%s\t%s%s\n", test.key.c_str(), test.value.c_str(), vicex::autotest::ExpectationFor(test) != nullptr ? "\tmeasured" : "");
+            }
+            for (const auto& each : plan.left) std::printf("left\t%s\t%s\n", each.key.c_str(), each.why.c_str());
+        }
+        for (int language = 0; !check && !planTests && !outline && language < vicex::lang::kLanguageCount; ++language) {
             vicex::lang::Set(language);
             const Words& words = kWords[language];
             const std::string name = std::string("FEATURES") + (*words.code ? std::string(".") + words.code : "") + ".md";

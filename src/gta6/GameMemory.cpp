@@ -121,9 +121,10 @@ bool IsGameImageName(const wchar_t* module) {
 
 namespace {
 
-// The process's exe as the game. Its size is the one its header says: Darner
-// Native puts the game's own there before it loads the mods, while Windows
-// counts what stands behind the game too, which isn't the game's.
+// The process's exe as the game (a native engine, ImportSlots.h). Its
+// size is the one its header says: Darner Native puts the game's own there
+// before it loads the mods, while Windows counts what stands behind the game
+// too, which isn't the game's.
 GameImage ProgramImage(std::uint32_t minBytes) {
     GameImage image;
     const auto base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
@@ -144,7 +145,12 @@ GameImage ProgramImage(std::uint32_t minBytes) {
 
 bool FindGameImage(std::uint32_t minBytes, GameImage& image) {
     image = {};
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+    // Windows can't always take it while modules come and go, and says to ask again then.
+    HANDLE snapshot = INVALID_HANDLE_VALUE;
+    for (int tries = 0; tries < 10; ++tries) {
+        snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+        if (snapshot != INVALID_HANDLE_VALUE || GetLastError() != ERROR_BAD_LENGTH) break;
+    }
     if (snapshot == INVALID_HANDLE_VALUE) return false;
     MODULEENTRY32W entry{};
     entry.dwSize = sizeof(entry);
@@ -156,7 +162,7 @@ bool FindGameImage(std::uint32_t minBytes, GameImage& image) {
         }
     }
     CloseHandle(snapshot);
-    if (image.base == 0 && DarnerNative() != nullptr) image = ProgramImage(minBytes);
+    if (image.base == 0 && NativeHost() != nullptr) image = ProgramImage(minBytes);
     return image.base != 0;
 }
 

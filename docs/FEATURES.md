@@ -1,4 +1,4 @@
-# ViceX features (2.1.1)
+# ViceX features (2.2.0)
 
 Every option in ViceX's menu, page by page, with its help line. Made from the menu itself by `tools/dev/vicex-features.cpp`: don't edit it by hand. Which options are verified on which host is in [docs/v2/08-compatibility.md](v2/08-compatibility.md).
 
@@ -12,6 +12,56 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Heal and armor** (action): Restores full health and armor
 - **Clean up** (action): Removes blood, dirt and water from your character
 - **Fix everything** (action): Heals you, clears your stars, and flips and repairs your vehicle; press K to give it a key
+
+### Movement
+
+- **Never ragdoll** (on/off): You stay on your feet when hit or knocked over
+- **Unlimited stamina** (on/off): Sprint, swim and ride without getting tired
+- **Super jump** (on/off): Jump many times higher
+- **Fast run** (on/off): Run faster on foot
+- **Fast swim** (on/off): Swim faster
+- **Unlimited breath** (on/off): Stay underwater as long as you like
+- **Fly mode** (on/off): Fly where the camera looks, through walls. Jump rises, Duck sinks, Sprint is faster
+- **Jump height** (choice): How high Super jump throws you
+- **Jump forward** (on/off): Super jump throws you as far ahead as up, the way you face
+- **Explosive landing** (on/off): A super jump's landing sets off a blast at your feet, bigger the higher the jump
+- **No gravity** (on/off): You don't fall
+- **No collision** (on/off): You pass through walls, vehicles and the ground: use it with Fly mode
+- **Air jump** (on/off): Press jump again in the air to jump higher
+- **Size** (choice): How big you are, from tiny to giant
+- **Stance** (choice): How you stand; Select takes it
+- **Run speed** (choice): How fast you move on foot
+- **Launch into the air** (action): Throws you high up and forward
+- **Run indoors** (on/off): Your character runs inside buildings where the game makes you walk
+
+### Defenses
+
+- **Invisible** (on/off): Your character can't be seen
+- **Bulletproof** (on/off): Bullets don't hurt you
+- **Fireproof** (on/off): Fire doesn't hurt you
+- **Explosion-proof** (on/off): Explosions don't hurt you
+- **No fall or crash damage** (on/off): Falls and crashes don't hurt you
+- **Melee-proof** (on/off): Punches and melee weapons don't hurt you
+- **Fast health regeneration** (on/off): Your health refills by itself a moment after you're hurt
+- **Keep vitals full** (on/off): Your vitals are topped up twice a second
+- **Max health** (choice): The most health you can have, and you healed to it; Select applies it
+- **Unlimited special ability** (on/off): Your special ability stays charged
+- **Back to where you fell** (on/off): After you die outside a mission, you're taken back to the place once you're up again
+- **Explosive melee** (on/off): Punches and kicks explode on hit
+- **Opacity** (choice): How see-through you are
+- **Freeze yourself** (on/off): You can't move from where you stand
+- **Restore all vitals** (action): Every vital the game keeps (health, armour and the rest) back to full
+- **Use special ability** (action): Starts your special ability now
+- **Refill focus** (action): Fills the Focus meter (slow motion while you aim) now
+
+### Money
+
+- **Add cash** (choice): Pick an amount, then Select to add it to the story wallet
+- **Add bank money** (choice): Pick an amount, then Select to add it to the bank account
+- **Set cash** (action): Type an amount: your cash in hand goes up to it (the game holds $20,000 at most)
+- **Set bank money** (action): Type an amount: your bank account goes up to it, paid in as a deposit
+- **Lock cash** (on/off): The cash in your wallet stays as it is now: what you spend comes back
+- **Lock bank money** (on/off): Your bank balance is held: what's spent is paid back in as a deposit
 
 ### Body and clothes
 
@@ -38,15 +88,6 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Wear their look** (action): You put on what the person you picked (or aim at) wears, when it fits your body
 - **Name this outfit** (action): Gives the outfit kept in the place picked above a name of yours; empty takes it away
 
-### Criminal profile
-
-- **Level** (choice): Your character's level, as the game's profile shows it; Select sets it (back up your save first)
-- **Keep level** (on/off): Your level stays as it is, or as you pick it, whatever you do
-- **Show profile** (on/off): Your level and crime stats on screen, read from the game
-- **Clear criminal record** (action): Every crime stat back to 0 (back up your save first)
-- **Freeze criminal record** (on/off): Your crime stats stay as they are now, whatever you do
-- **Undo changes** (action): Your level and every crime stat back to what ViceX first read, and none frozen
-
 ### Animations
 
 - **Who does it** (choice): You, the person you picked (or aim at), or everyone near you on foot
@@ -59,6 +100,11 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Animation by name** (action): Type the name of one of the game's scenarios (STAND_SMOKE, say)
 - **Stop the animation** (action): Your character is yours again (walking away stops it too)
 
+### Items
+
+- **Kind of item** (choice): Which items the list below has, from the game's own catalog
+- **Item** (choice): Every item of that kind, by its name in the game; Select gives you one
+
 ### Training
 
 - **Jason's strength** (choice): Select sets it in the story, as the game's own workouts do; the body changes once you save and load
@@ -69,60 +115,14 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Lucia's focus** (choice): Select sets it in the story, as the game's own workouts do; the body changes once you save and load
 - **Read the levels** (action): Marks, in the rows above, the level each one has now
 
-### Items
+### Criminal profile
 
-- **Kind of item** (choice): Which items the list below has, from the game's own catalog
-- **Item** (choice): Every item of that kind, by its name in the game; Select gives you one
-
-### Movement
-
-- **Never ragdoll** (on/off): You stay on your feet when hit or knocked over
-- **Unlimited stamina** (on/off): Sprint, swim and ride without getting tired
-- **Super jump** (on/off): Jump many times higher
-- **Fast run** (on/off): Run faster on foot
-- **Fast swim** (on/off): Swim faster
-- **Unlimited breath** (on/off): Stay underwater as long as you like
-- **Fly mode** (on/off): Fly where the camera looks, through walls. Jump rises, Duck sinks, Sprint is faster
-- **Jump height** (choice): How high Super jump throws you
-- **Jump forward** (on/off): Super jump throws you as far ahead as up, the way you face
-- **Explosive landing** (on/off): A super jump's landing sets off a blast at your feet, bigger the higher the jump
-- **No gravity** (on/off): You don't fall
-- **No collision** (on/off): You pass through walls, vehicles and the ground: use it with Fly mode
-- **Air jump** (on/off): Press jump again in the air to jump higher
-- **Size** (choice): How big you are, from tiny to giant
-- **Stance** (choice): How you stand; Select takes it
-- **Run speed** (choice): How fast you move on foot
-- **Launch into the air** (action): Throws you high up and forward
-- **Run indoors** (on/off): Your character runs inside buildings where the game makes you walk
-
-### Defenses
-
-- **Invisible** (on/off): Your character can't be seen
-- **Explosive melee** (on/off): Punches and kicks explode on hit
-- **Bulletproof** (on/off): Bullets don't hurt you
-- **Fireproof** (on/off): Fire doesn't hurt you
-- **Explosion-proof** (on/off): Explosions don't hurt you
-- **No fall or crash damage** (on/off): Falls and crashes don't hurt you
-- **Melee-proof** (on/off): Punches and melee weapons don't hurt you
-- **Fast health regeneration** (on/off): Your health refills by itself a moment after you're hurt
-- **Max health** (choice): The most health you can have, and you healed to it; Select applies it
-- **Restore all vitals** (action): Every vital the game keeps (health, armour and the rest) back to full
-- **Keep vitals full** (on/off): Your vitals are topped up twice a second
-- **Unlimited special ability** (on/off): Your special ability stays charged
-- **Use special ability** (action): Starts your special ability now
-- **Refill focus** (action): Fills the Focus meter (slow motion while you aim) now
-- **Freeze yourself** (on/off): You can't move from where you stand
-- **Opacity** (choice): How see-through you are
-- **Back to where you fell** (on/off): After you die outside a mission, you're taken back to the place once you're up again
-
-### Money
-
-- **Add cash** (choice): Pick an amount, then Select to add it to the story wallet
-- **Add bank money** (choice): Pick an amount, then Select to add it to the bank account
-- **Set cash** (action): Type an amount: your cash in hand goes up to it (the game holds $20,000 at most)
-- **Lock bank money** (on/off): Your bank balance is held: what's spent is paid back in as a deposit
-- **Set bank money** (action): Type an amount: your bank account goes up to it, paid in as a deposit
-- **Lock cash** (on/off): The cash in your wallet stays as it is now: what you spend comes back
+- **Level** (choice): Your character's level, as the game's profile shows it; Select sets it (back up your save first)
+- **Keep level** (on/off): Your level stays as it is, or as you pick it, whatever you do
+- **Show profile** (on/off): Your level and crime stats on screen, read from the game
+- **Clear criminal record** (action): Every crime stat back to 0 (back up your save first)
+- **Freeze criminal record** (on/off): Your crime stats stay as they are now, whatever you do
+- **Undo changes** (action): Your level and every crime stat back to what ViceX first read, and none frozen
 
 ## Vehicles
 
@@ -132,17 +132,15 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **No key needed** (action): Unlocks the vehicle you're in and turns off its immobilizer, so it starts without cloning its key
 - **Unlimited nitrous** (on/off): The vehicle you're in keeps its nitrous full (cars fitted with nitrous)
 
-### Radio
+### Spawn vehicle
 
-- **Next song** (action): Skips to the next song on the radio you're listening to
-- **Turn the radio off** (action): Turns your radio off
-- **Turn the radio on** (action): Turns your radio back on
-
-### Parts
-
-- **Part type** (choice): The places for parts on the vehicle you're in; Select reads them
-- **Part** (choice): Every part that fits there, by its name in the game; Select fits it
-- **Take the part off** (action): The part fitted in that place comes off
+- **Spawn with max performance** (on/off): New vehicles come with the best upgrades installed
+- **Spawn inside** (on/off): Puts you in the driver's seat of each vehicle you spawn (off: it's left in front of you)
+- **Random vehicle** (action): Any model of the lists below
+- **Spawn by name** (action): Type a vehicle's model name (as vehicles.txt lists them), or its key as 0x..., to spawn it
+- **Most spawned vehicles** (choice): With more than these, the ones you spawned first are taken away (never the one you're in)
+- **Despawn previous** (on/off): A new spawn takes the one spawned before it away (unless you're in it)
+- **Delete all spawned** (action): Every vehicle ViceX spawned this session goes (not the one you're in)
 
 ### Saved vehicles
 
@@ -152,15 +150,20 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Clear this place** (action): Forgets the vehicle kept in the place picked above
 - **Name this vehicle** (action): Gives the vehicle kept in the place picked above a name of yours; empty takes it away
 
-### Spawn vehicle
+### Customize
 
-- **Spawn with max performance** (on/off): New vehicles come with the best upgrades installed
-- **Spawn inside** (on/off): Puts you in the driver's seat of each vehicle you spawn (off: it's left in front of you)
-- **Random vehicle** (action): Any model of the lists below
-- **Delete all spawned** (action): Every vehicle ViceX spawned this session goes (not the one you're in)
-- **Despawn previous** (on/off): A new spawn takes the one spawned before it away (unless you're in it)
-- **Spawn by name** (action): Type a vehicle's model name (as vehicles.txt lists them), or its key as 0x..., to spawn it
-- **Most spawned vehicles** (choice): With more than these, the ones you spawned first are taken away (never the one you're in)
+- **Paint** (choice): Left and right repaint your vehicle right away
+- **Neon lights** (choice): Left and right change the underglow right away
+- **License plate** (choice): Left and right change the plate text right away
+- **Rainbow paint** (on/off): Your vehicle fades through every color
+- **Police siren** (choice): A police siren, lights and sound, on the vehicle you're in: the horn runs it
+- **Always clean** (on/off): The vehicle you're in stays clean
+- **Make it filthy** (action): Covers the vehicle you're in with dirt
+- **Lights** (choice): Your vehicle's lights; Select applies it
+- **Doors** (choice): Opens or closes your vehicle's doors; Select applies it
+- **Indicators** (choice): Your vehicle's turn signals; Select applies it
+- **Livery** (choice): The paint design of the vehicle you're in, when it has some; Select applies it
+- **Extras** (choice): The extras of the vehicle you're in (roof, bars, spoiler...); Select switches one, or all of them
 
 ### Performance
 
@@ -177,29 +180,6 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Brake power** (choice): How hard the vehicle you drive brakes while you hold the brake
 - **Drag timer** (on/off): On screen: 0-100, 0-200, 400 m, top speed and your braking from 100, from each standing start
 - **Jump meter** (on/off): Each jump's air time, length and height, when you land
-
-### Fuel & engine
-
-- **Refuel** (action): Fills every fuel tank of the vehicle you're in
-- **Infinite fuel** (on/off): The vehicle you're in never runs out of fuel
-- **Engine** (choice): Starts or stops the engine; Select applies it
-- **Stop dead** (action): Your vehicle stops at once
-- **Keep engine running** (on/off): Your vehicle's engine keeps running when you get out
-
-### Customize
-
-- **Paint** (choice): Left and right repaint your vehicle right away
-- **Neon lights** (choice): Left and right change the underglow right away
-- **License plate** (choice): Left and right change the plate text right away
-- **Rainbow paint** (on/off): Your vehicle fades through every color
-- **Police siren** (choice): A police siren, lights and sound, on the vehicle you're in: the horn runs it
-- **Always clean** (on/off): The vehicle you're in stays clean
-- **Make it filthy** (action): Covers the vehicle you're in with dirt
-- **Lights** (choice): Your vehicle's lights; Select applies it
-- **Doors** (choice): Opens or closes your vehicle's doors; Select applies it
-- **Indicators** (choice): Your vehicle's turn signals; Select applies it
-- **Livery** (choice): The paint design of the vehicle you're in, when it has some; Select applies it
-- **Extras** (choice): The extras of the vehicle you're in (roof, bars, spoiler...); Select switches one, or all of them
 
 ### Safety & assists
 
@@ -228,30 +208,56 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Delete last spawned** (action): Removes the last vehicle you spawned, wherever it is
 - **Explode last vehicle** (action): Blows up your last vehicle (with you in it, if you are)
 
+### Fuel & engine
+
+- **Refuel** (action): Fills every fuel tank of the vehicle you're in
+- **Stop dead** (action): Your vehicle stops at once
+- **Infinite fuel** (on/off): The vehicle you're in never runs out of fuel
+- **Keep engine running** (on/off): Your vehicle's engine keeps running when you get out
+- **Engine** (choice): Starts or stops the engine; Select applies it
+
+### Parts
+
+- **Part type** (choice): The places for parts on the vehicle you're in; Select reads them
+- **Part** (choice): Every part that fits there, by its name in the game; Select fits it
+- **Take the part off** (action): The part fitted in that place comes off
+
+### Radio
+
+- **Next song** (action): Skips to the next song on the radio you're listening to
+- **Turn the radio off** (action): Turns your radio off
+- **Turn the radio on** (action): Turns your radio back on
+
 ## Weapons
 
 - **Give all weapons** (action): Fills every free place on your body (2 long guns, 2 handguns, a melee weapon, a throwable) with plenty of ammo
-- **Remove all weapons** (action): Takes away every weapon you carry
-- **Drop current weapon** (action): Drops the weapon in your hands
 - **Weapon by name** (choice): Every weapon in the game, by its name; Select gives you one, if you have a place for it
 - **Loadout place** (choice): The five places to keep your weapons in: the two options below work on the one picked
 - **Give loadout** (action): The weapons kept in the place picked above, with their parts, in place of the ones you carry
 - **Save loadout** (action): Keeps the weapons you carry, with their parts, in the place picked above
 - **Name this loadout** (action): Gives the weapons kept in the place picked above a name of yours; empty takes it away
+- **Drop current weapon** (action): Drops the weapon in your hands
+- **Remove all weapons** (action): Takes away every weapon you carry
 
 ### Ammo
 
 - **Infinite ammo** (on/off): Your clip never runs out, so you never reload
+- **No reload** (on/off): Your clip never runs out, so you never reload
 - **Explosive ammo** (on/off): Bullets explode where they hit
+- **Explosive ammo type** (choice): The explosion Explosive ammo makes
 - **Fire ammo** (on/off): Bullets set what they hit on fire
-- **Full ammo** (action): As much ammunition of every type as you can carry
-- **Refill current weapon** (action): Fills the weapon in your hands
+- **Fire ammo type** (choice): The fire Fire ammo starts
 - **No spread** (on/off): Your weapon's bullets go where you aim, and the circle doesn't grow while firing
 - **No recoil** (on/off): Your weapon doesn't climb while firing
+- **Full ammo** (action): As much ammunition of every type as you can carry
+- **Refill current weapon** (action): Fills the weapon in your hands
 - **Remove all ammo** (action): Every weapon you carry: an empty magazine and no rounds (Refill gives them back)
-- **No reload** (on/off): Your clip never runs out, so you never reload
-- **Explosive ammo type** (choice): The explosion Explosive ammo makes
-- **Fire ammo type** (choice): The fire Fire ammo starts
+
+### Damage
+
+- **One-hit kill** (on/off): Your weapons and fists do far more damage
+- **Teleport gun** (on/off): Shoot somewhere to travel there
+- **Damage multiplier** (choice): How much more damage you do (One-hit kill goes past it)
 
 ### Aiming
 
@@ -263,19 +269,71 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Bloom per shot** (choice): How much each shot opens the crosshair, against the weapon's own
 - **Crosshair recovery** (choice): How fast the crosshair closes again, against the weapon's own
 
-### Damage
-
-- **One-hit kill** (on/off): Your weapons and fists do far more damage
-- **Teleport gun** (on/off): Shoot somewhere to travel there
-- **Damage multiplier** (choice): How much more damage you do (One-hit kill goes past it)
-
 ## World
 
 - **Time** (choice): Left and right change the hour right away
 - **Weather** (choice): Left and right change the weather right away
 - **Freeze time** (on/off): Stops the clock at the current hour
 - **Spawn animal** (choice): Pick an animal, then Select to spawn it nearby
+
+### Weather & sky
+
+- **Blackout** (on/off): Turns off the lights in the distance
+- **Atmosphere** (choice): Weather and time of day for a mood. Select to apply
+- **Rain** (choice): How hard it rains; Select applies it
+- **Snow** (choice): White flakes (the game's hail) on a rainy sky, and the snow level for the ground; Off gives the weather back. Select applies it
+- **Wind** (choice): How hard the wind blows; Select applies it
+- **Lightning** (action): A bolt of lightning, now
+- **Waves** (choice): How rough the sea is; Select applies it
+
+### Time & physics
+
+- **Game speed** (choice): Slow motion for the whole game
+- **Slow while the menu is open** (on/off): The game goes ten times slower while you use the menu
+- **Gravity** (choice): Lower gravity for you and everything around you
+- **Time of day** (choice): Sets the clock; Select applies it
+- **Clock speed** (choice): How fast the game's clock runs
+- **Sea level** (choice): Floods the city or drains the sea; Select applies it
+
+### Traffic & population
+
+- **No traffic** (on/off): Keeps cars off the roads around you
+- **No pedestrians** (on/off): Keeps people off the streets around you
+- **Ghost town** (on/off): No traffic and no people, and the area around you cleared every few seconds
+- **Traffic density** (choice): How many cars drive around
+- **Pedestrian density** (choice): How many people walk around
+- **No trains** (on/off): No trains run
+- **No boats** (on/off): No boats sail
+- **Riot mode** (on/off): People on the streets fight each other, some of them armed
 - **Riot includes you** (on/off): With Riot mode on, everyone is against you too
+- **Keep area clear** (on/off): People and cars around you cleared every few seconds (not you and yours)
+- **Clear area** (action): Removes nearby people and cars once (not you and yours, nor a story mission's)
+- **Put out fires** (action): Every fire within 150 m goes out
+
+### Police
+
+- **Clear bounty and heat** (action): Your stars, your bounty and the police's interest in you go
+
+#### Wanted
+
+- **Max wanted level** (choice): The most stars the police can give you; Select applies it
+- **Freeze wanted level** (on/off): Your stars stay as they are now
+- **Clear wanted level** (action): Your stars go, once
+- **Clear heat** (action): The red stars the police keep after the wanted ones: "Heat cleared" at once
+- **Clear identification** (action): The icons under the heat: what the police saw you wear and drive is forgotten
+- **Six-star wanted level** (action): Six stars, past the game's usual five
+- **Never busted** (on/off): An arrest is undone as it starts
+- **Wanted difficulty** (choice): How hard the police hunt you; Select applies it
+
+#### Behavior
+
+- **Police ignore you** (on/off): The police don't react to what you do
+- **No witnesses** (on/off): People around you don't report your crimes
+- **No random police** (on/off): No police patrols appear around you
+- **No police dispatched** (on/off): No police are sent after you when you're wanted
+- **Police attitude** (choice): How the police feel about you; Select applies it
+- **Gang attitude** (choice): How criminals feel about you; Select applies it
+- **Military attitude** (choice): How the military feels about you; Select applies it
 
 ### NPCs
 
@@ -319,31 +377,6 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Forcefield strength** (choice): How hard the forcefield pushes
 - **Forcefield radius** (choice): How far the forcefield reaches
 
-### Police
-
-- **Clear bounty and heat** (action): Your stars, your bounty and the police's interest in you go
-
-#### Wanted
-
-- **Max wanted level** (choice): The most stars the police can give you; Select applies it
-- **Freeze wanted level** (on/off): Your stars stay as they are now
-- **Clear wanted level** (action): Your stars go, once
-- **Clear heat** (action): The red stars the police keep after the wanted ones: "Heat cleared" at once
-- **Clear identification** (action): The icons under the heat: what the police saw you wear and drive is forgotten
-- **Six-star wanted level** (action): Six stars, past the game's usual five
-- **Never busted** (on/off): An arrest is undone as it starts
-- **Wanted difficulty** (choice): How hard the police hunt you; Select applies it
-
-#### Behavior
-
-- **Police ignore you** (on/off): The police don't react to what you do
-- **No witnesses** (on/off): People around you don't report your crimes
-- **No random police** (on/off): No police patrols appear around you
-- **No police dispatched** (on/off): No police are sent after you when you're wanted
-- **Police attitude** (choice): How the police feel about you; Select applies it
-- **Gang attitude** (choice): How criminals feel about you; Select applies it
-- **Military attitude** (choice): How the military feels about you; Select applies it
-
 ### Sandbox
 
 - **Telekinesis** (on/off): Aim at a person or a vehicle to lift it and carry it; shoot to throw it
@@ -382,16 +415,6 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Step** (choice): How far Up, Down, Away, Closer, Left and Right move the object each time
 - **Turn step** (choice): How far Turn left and Turn right turn it each time
 
-### Challenges
-
-- **Chaos mode** (on/off): A surprise every so often, with a countdown on screen. Not saved
-- **How often** (choice): The time between two surprises
-- **How wild** (choice): Which surprises can come: all of them, or only those that can't hurt you
-- **A surprise now** (action): One of Chaos mode's surprises right away, with Chaos mode on or off
-- **Survive the police** (action): Five stars, and a clock until you lose them or die. Select again to stop
-- **Your records** (action): Your best times and jumps, on screen for ten seconds
-- **Forget your records** (action): Clears every record; Select twice within 3 s
-
 ### Scenes
 
 - **Scene place** (choice): The ten places to keep a scene in: the options below work on the one picked
@@ -401,38 +424,15 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Name this scene** (action): Type a name for the place picked
 - **Delete the objects you put** (action): Every object ViceX made since the game started goes away; saved scenes stay
 
-### Weather & sky
+### Challenges
 
-- **Blackout** (on/off): Turns off the lights in the distance
-- **Atmosphere** (choice): Weather and time of day for a mood. Select to apply
-- **Rain** (choice): How hard it rains; Select applies it
-- **Snow** (choice): White flakes (the game's hail) on a rainy sky, and the snow level for the ground; Off gives the weather back. Select applies it
-- **Wind** (choice): How hard the wind blows; Select applies it
-- **Lightning** (action): A bolt of lightning, now
-- **Waves** (choice): How rough the sea is; Select applies it
-
-### Traffic & population
-
-- **No traffic** (on/off): Keeps cars off the roads around you
-- **No pedestrians** (on/off): Keeps people off the streets around you
-- **Riot mode** (on/off): People on the streets fight each other, some of them armed
-- **Clear area** (action): Removes nearby people and cars once (not you and yours, nor a story mission's)
-- **Traffic density** (choice): How many cars drive around
-- **Pedestrian density** (choice): How many people walk around
-- **Ghost town** (on/off): No traffic and no people, and the area around you cleared every few seconds
-- **Keep area clear** (on/off): People and cars around you cleared every few seconds (not you and yours)
-- **No trains** (on/off): No trains run
-- **No boats** (on/off): No boats sail
-- **Put out fires** (action): Every fire within 150 m goes out
-
-### Time & physics
-
-- **Game speed** (choice): Slow motion for the whole game
-- **Slow while the menu is open** (on/off): The game goes ten times slower while you use the menu
-- **Gravity** (choice): Lower gravity for you and everything around you
-- **Time of day** (choice): Sets the clock; Select applies it
-- **Clock speed** (choice): How fast the game's clock runs
-- **Sea level** (choice): Floods the city or drains the sea; Select applies it
+- **Chaos mode** (on/off): A surprise every so often, with a countdown on screen. Not saved
+- **How often** (choice): The time between two surprises
+- **How wild** (choice): Which surprises can come: all of them, or only those that can't hurt you
+- **A surprise now** (action): One of Chaos mode's surprises right away, with Chaos mode on or off
+- **Survive the police** (action): Five stars, and a clock until you lose them or die. Select again to stop
+- **Your records** (action): Your best times and jumps, on screen for ten seconds
+- **Forget your records** (action): Clears every record; Select twice within 3 s
 
 ## Teleport
 
@@ -493,12 +493,6 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Copies so far** (action): How many copies there are and when the last one was made
 - **How to go back** (action): Putting a copy back is done with the game closed
 
-### Pictures
-
-- **Take pictures** (choice): Shown beside the menu for the option you're on. ViceX hides for a moment while it takes one
-- **Picture of the last vehicle** (action): Of the last one you spawned, as your screen shows it now: turn the camera first
-- **Where they are** (action): Pictures stay on your PC and ViceX sends them nowhere
-
 ### Rules
 
 - **Use my rules** (on/off): Off: no rule does anything, and they all stay as you made them
@@ -517,6 +511,16 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Add from the clipboard** (action): Copy an add-on's text first: it's kept with the others, and you use it when you like
 - **Copy one as text** (choice): Select puts it on the clipboard, to paste where you share it
 - **Undo the last one** (action): Puts back the options the last add-on changed, as they were
+- **Recording** (action): Black bars, no HUD and nobody after you, for videos (ViceX)
+- **Safety net** (action): Two rules: heals you when your health is low, and puts your vehicle back on its wheels (ViceX)
+- **Storm night** (action): Midnight with thunder, empty streets and the clock stopped (ViceX)
+- **Sunset drive** (action): Evening light, little traffic, no police and a car that takes no damage (ViceX)
+
+### Pictures
+
+- **Take pictures** (choice): Shown beside the menu for the option you're on. ViceX hides for a moment while it takes one
+- **Picture of the last vehicle** (action): Of the last one you spawned, as your screen shows it now: turn the camera first
+- **Where they are** (action): Pictures stay on your PC and ViceX sends them nowhere
 
 ## Display
 
@@ -527,8 +531,8 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Hide game HUD** (on/off): Hides the radar and the game's HUD
 - **Help line** (on/off): Shows this line under the menu
 - **Prompts** (on/off): A line at the bottom when one key can help: your vehicle on its roof, low health, the police after you
-- **Turn all visuals off** (action): Turns off everything ViceX draws over the game: ESP, crosshair, monitors, speedometer, coordinates, FPS, waypoint marker
 - **Waypoint marker** (on/off): The map's waypoint on the screen, with how far it is
+- **Turn all visuals off** (action): Turns off everything ViceX draws over the game: ESP, crosshair, monitors, speedometer, coordinates, FPS, waypoint marker
 
 ### Camera and HUD
 
@@ -582,21 +586,36 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 ## Settings
 
 - **Language** (choice): The menu's language
+- **Open menu key** (choice): Keyboard key that opens ViceX
+- **Gamepad open** (choice): Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game
+- **Menu style** (choice): Sidebar lists the sections beside their options. Aurora and Obsidian are one list, Hologram is glass
+- **Menu size** (choice): How big the menu is on screen. Medium suits most screens
+- **Menu position** (choice): Left or right edge of the screen
 - **Accent colors** (choice): Reactive follows the section you are in. Fixed uses one color
 - **Fixed color** (choice): The color used when accent colors are Fixed
 - **Chase colors when wanted** (on/off): The menu flashes red and blue while police chase you
-- **Menu position** (choice): Left or right edge of the screen
-- **Menu size** (choice): How big the menu is on screen. Medium suits most screens
-- **Menu style** (choice): Sidebar lists the sections beside their options. Aurora and Obsidian are one list, Hologram is glass
 - **Animated logo** (on/off): A light traces the X in the menu's header once each time the menu opens
 - **Reduce motion** (on/off): Nothing on the menu moves by itself: no slides, sweep, flicker or flashing police colors
-- **Open menu key** (choice): Keyboard key that opens ViceX
-- **Gamepad open** (choice): Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game
 - **Favorite shortcuts** (choice): Run your first nine favorites without the menu, in the order they're listed
 - **Shortcut keys** (choice): The keys you gave to options: K on any option gives it one. Select takes away the one shown
 - **Reset to defaults** (action): Turns every option off. Locations, profiles and favorites stay
 - **Star ViceX on GitHub** (action): Copies the link. A star helps others find ViceX
 - **About ViceX** (action): Shows the version you are running and the credits
+
+### Keys
+
+- **Quick wheel key** (choice): Hold it for your first eight favorites in a circle; arrows or 1 to 8 pick, letting go uses it
+- **Quick wheel on a gamepad** (choice): Hold both buttons and point with a stick; letting go uses the one picked
+- **Prompt key** (choice): Does what the prompt on screen says: puts your vehicle upright, heals you or loses the police
+
+### Profiles
+
+- **Save to** (choice): Pick a slot, then Select to save every option there
+- **Load** (choice): Pick a slot, then Select to switch to its options
+- **Clear** (choice): Pick a slot, then Select to empty it
+- **Rename** (choice): Pick a slot, then Select to give it a name
+- **Export** (choice): Pick a slot, then Select to write it to vicex\profiles\profile-1.ini (2, 3), to share it
+- **Import** (choice): Pick a slot, then Select to read vicex\profiles\profile-1.ini (2, 3) into it
 
 ### Hologram
 
@@ -609,19 +628,4 @@ Every option in ViceX's menu, page by page, with its help line. Made from the me
 - **Materialize flicker** (on/off): The menu flickers in when it opens
 - **Corner marks** (on/off): Bracket marks on the corners of the menu
 - **Restore hologram defaults** (action): Back to the default look
-
-### Profiles
-
-- **Save to** (choice): Pick a slot, then Select to save every option there
-- **Load** (choice): Pick a slot, then Select to switch to its options
-- **Clear** (choice): Pick a slot, then Select to empty it
-- **Rename** (choice): Pick a slot, then Select to give it a name
-- **Export** (choice): Pick a slot, then Select to write it to vicex\profiles\profile-1.ini (2, 3), to share it
-- **Import** (choice): Pick a slot, then Select to read vicex\profiles\profile-1.ini (2, 3) into it
-
-### Keys
-
-- **Quick wheel key** (choice): Hold it for your first eight favorites in a circle; arrows or 1 to 8 pick, letting go uses it
-- **Quick wheel on a gamepad** (choice): Hold both buttons and point with a stick; letting go uses the one picked
-- **Prompt key** (choice): Does what the prompt on screen says: puts your vehicle upright, heals you or loses the police
 

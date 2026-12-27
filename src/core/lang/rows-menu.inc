@@ -20,6 +20,8 @@
 {"Hologram", "Hologramme", "Holograma", "Голограмма", "全息", "Hologramm"},
 {"Partner", "Partenaire", "Compañero", "Напарник", "同伴", "Partner"},
 {"Favorites", "Favoris", "Favoritos", "Избранное", "收藏", "Favoriten"},
+{"Essentials", "Essentiel", "Lo esencial", "Главное", "常用", "Wichtiges"},
+{"What you'll reach for most, in one place", "Ce qui sert le plus, au même endroit", "Lo que más vas a usar, en un solo sitio", "Самое нужное в одном месте", "最常用的选项都在这里", "Was du am meisten brauchst, an einem Ort"},
 {"On now", "Actives", "Encendidas", "Включено", "已开启", "Gerade an"},
 {"Every option that's on, what it costs, and one row to turn them all off", "Toutes les options actives, leur coût, et une ligne pour tout désactiver", "Todas las opciones encendidas, lo que cuestan y una fila para apagarlas", "Все включённые функции, их цена и строка, чтобы выключить всё", "所有已开启的选项及其消耗，以及一键全部关闭", "Alle aktiven Optionen, was sie kosten, und eine Zeile zum Ausschalten"},
 {"Turn everything off", "Tout désactiver", "Apagar todo", "Выключить всё", "全部关闭", "Alles ausschalten"},

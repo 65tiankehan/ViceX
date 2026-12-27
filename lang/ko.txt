@@ -1408,6 +1408,8 @@ Search = 검색
 Hologram = 홀로그램
 Partner = 파트너
 Favorites = 즐겨찾기
+Essentials = 필수
+What you'll reach for most, in one place = 가장 많이 쓰는 옵션을 한곳에
 On now = 현재 켜짐
 Every option that's on, what it costs, and one row to turn them all off = 켜져 있는 모든 옵션과 비용, 모두 끄는 항목을 표시합니다
 Turn everything off = 전부 끄기
@@ -2151,7 +2153,7 @@ Sidebar lists the sections beside their options. Aurora and Obsidian are one lis
 A light traces the X in the menu's header once each time the menu opens = 메뉴를 열 때마다 빛이 머리글의 X를 한 번 따라 그립니다
 Keyboard key that opens ViceX = ViceX를 여는 키보드 키
 Gamepad open = 게임패드로 열기
-Gamepad buttons that open ViceX (LS + RS: press both sticks in); Off leaves the gamepad to the game = ViceX를 여는 게임패드 버튼입니다 (LS + RS: 두 스틱 누르기). 끔이면 게임패드는 게임만 씁니다
+Gamepad buttons that open ViceX. On PlayStation: R1 + right, L1 + R1 or L3 + R3 (both sticks pressed in). Off leaves the gamepad to the game = ViceX를 여는 게임패드 버튼입니다. PlayStation: R1 + 오른쪽, L1 + R1 또는 L3 + R3 (두 스틱 누르기). 끔이면 게임패드는 게임만 씁니다
 RB + right = RB + 오른쪽
 LB + RB = LB + RB
 LS + RS = LS + RS

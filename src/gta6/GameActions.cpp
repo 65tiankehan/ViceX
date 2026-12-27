@@ -1,4 +1,7 @@
 #include "gta6/GameActions.h"
+#include "gta6/HostJump.h"
+#include "gta6/ImportSlots.h"
+#include "gta6/ScriptStub.h"
 #include "gta6/Temperament.h"
 
 #include <algorithm>
@@ -179,11 +182,6 @@ constexpr std::size_t kHookSlot = 0x80;
 constexpr std::size_t kOriginalSlot = 0x88;
 constexpr std::size_t kDeferredSlot = 0x90;
 
-void PutRel(std::uint8_t* stub, std::size_t at, std::size_t next, std::size_t target) {
-    const std::int32_t rel = static_cast<std::int32_t>(static_cast<std::int64_t>(target) - static_cast<std::int64_t>(next));
-    std::memcpy(stub + at, &rel, sizeof(rel));
-}
-
 void WriteStub(std::uint8_t* s) {
     std::memset(s, 0xCC, 0x80);
     // mov rax,[hook]; test rax,rax; jnz +7; mov rax,[original]; jmp rax
@@ -197,27 +195,6 @@ void WriteStub(std::uint8_t* s) {
     std::memcpy(s + kDeferredAt, deferred, sizeof(deferred));
     PutRel(s, kDeferredAt + 3, kDeferredAt + 7, kDeferredSlot);
     s[kNothingAt] = 0xC3;
-}
-
-// The script hook's stub: saves the handler's argument, calls ViceX through
-// a slot (cleared when ViceX stops), then runs the seven bytes the jump
-// replaced (push rsi; push rdi; push rbx; sub rsp,30h) and goes back.
-constexpr std::size_t kScriptCallSlot = 0x80;
-constexpr std::size_t kScriptBackSlot = 0x88;
-constexpr std::uint8_t kPlayerPedStart[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x30};
-
-void WriteScriptStub(std::uint8_t* s) {
-    std::memset(s, 0xCC, 0x80);
-    // push rcx; sub rsp,20h; mov rax,[call]; test rax,rax; jz +2; call rax; add rsp,20h; pop rcx
-    const std::uint8_t call[] = {0x51, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x05, 0, 0, 0, 0, 0x48, 0x85, 0xC0,
-                                 0x74, 0x02, 0xFF, 0xD0, 0x48, 0x83, 0xC4, 0x20, 0x59};
-    std::memcpy(s, call, sizeof(call));
-    PutRel(s, 8, 12, kScriptCallSlot);
-    std::memcpy(s + 24, kPlayerPedStart, sizeof(kPlayerPedStart));
-    // jmp [back]
-    s[31] = 0xFF;
-    s[32] = 0x25;
-    PutRel(s, 33, 37, kScriptBackSlot);
 }
 
 void SetSlot(std::uint8_t* stub, std::size_t slot, std::uintptr_t value) {
@@ -718,10 +695,13 @@ bool GameActions::Start(const GameImage& image, std::vector<std::string>& log) {
         log.push_back("Game actions: the item code isn't where ViceX looks (build 1.0.2.1); Remove tracker stays off");
     }
     {
-        const int good = direct_.Check(image);
+        const int good = direct_.Check(image, &InHostModule);
         log.push_back("Game actions: " + std::to_string(good) + " of " + std::to_string(direct::kFnCount) +
                       " of the game's own functions are what ViceX expects (menyoo-dx12's findings, build 1.0.2.1)");
         if (good < direct::kFnCount) log.push_back("Game actions: not as expected, their options stay off: " + direct_.Missing());
+        if (const std::string hosts = direct_.Hosts(); !hosts.empty()) {
+            log.push_back("Game actions: the host has its own code in place of: " + hosts);
+        }
     }
     if (!sites_.Has({Site::HookCall, Site::CheatsUpdate, Site::Defer})) {
         log.push_back("Game actions: the game's update or its deferred call wasn't found; they stay off");
@@ -735,7 +715,8 @@ bool GameActions::Start(const GameImage& image, std::vector<std::string>& log) {
     const char* spawn = CanSpawnPeople() ? "Spawn person can be asked"
                                          : "Spawn person stays off (the game's task functions aren't what ViceX expects)";
     if (scriptStub_ != nullptr) {
-        log.push_back(std::string("Game actions: the script hook is on (PLAYER_PED_ID's handler); ") + spawn);
+        log.push_back(std::string("Game actions: the script hook is on (PLAYER_PED_ID's handler") +
+                      (scriptChained_ ? ", before the host's own); " : "); ") + spawn);
     } else if (viceHook_.On()) {
         const std::uint32_t v = viceHook_.Version();
         log.push_back("Game actions: ViceHook " + std::to_string(v >> 16) + "." + std::to_string((v >> 8) & 0xFF) + "." +
@@ -923,9 +904,12 @@ bool GameActions::InstallScriptHook() {
     if (it == natives_.end() || it->first != native::kPlayerPedId) return false;
     const std::uintptr_t site = image_.base + it->second;
     std::uint64_t before = 0;
-    if ((site & 7) != 0 || ReadMemory(site, &before, sizeof(before)) != sizeof(before) ||
-        std::memcmp(&before, kPlayerPedStart, sizeof(kPlayerPedStart)) != 0) {
-        return false;
+    if ((site & 7) != 0 || ReadMemory(site, &before, sizeof(before)) != sizeof(before)) return false;
+    // The game's own start, or the host's jump over it: ViceX goes before the host's code and leaves it as it is.
+    HostJump jump;
+    if (std::memcmp(&before, kPlayerPedStart, sizeof(kPlayerPedStart)) != 0) {
+        jump = ReadJump(site);
+        if (jump.first == 0 || !InHostModule(jump.code)) return false;
     }
     std::uint8_t* stub = AllocateNear(site);
     if (stub == nullptr) return false;
@@ -934,9 +918,9 @@ bool GameActions::InstallScriptHook() {
         VirtualFree(stub, 0, MEM_RELEASE);
         return false;
     }
-    WriteScriptStub(stub);
+    WriteScriptStub(stub, jump.first != 0);
     SetSlot(stub, kScriptCallSlot, reinterpret_cast<std::uintptr_t>(&ViceXScript));
-    SetSlot(stub, kScriptBackSlot, site + sizeof(kPlayerPedStart));
+    SetSlot(stub, kScriptBackSlot, jump.first != 0 ? jump.first : site + sizeof(kPlayerPedStart));
     FlushInstructionCache(GetCurrentProcess(), stub, kStubSize);
     // jmp rel32 over the first five bytes, written as one aligned store.
     std::uint64_t after = before;
@@ -961,6 +945,7 @@ bool GameActions::InstallScriptHook() {
     scriptSite_ = site;
     scriptBefore_ = before;
     scriptAfter_ = after;
+    scriptChained_ = jump.first != 0;
     return true;
 }
 
@@ -1343,7 +1328,7 @@ void GameActions::OnUpdate(void* a, void* b, void* c, void* d) {
         waits = queued_ != 0;
         ReleaseSRWLockShared(&lock_);
         const unsigned long long now = GetTickCount64();
-        waits = waits || owning_.load() || personWatch_.load() || wantedSample_.load() || godOffAsked_.load() || spawning_.key != 0 || trip_.on ||
+        waits = waits || owning_.load() || personWatch_.load() || wantedSample_.load() || godOffAsked_.load() || spawning_.key != 0 || (loading_.model != 0 && !loading_.called) || trip_.on ||
                 flying_.on || now - flyAt_.load() < 750 || now - superJumpAt_.load() < 750 || jumpFrames_ != 0 || launchFrames_ != 0 || paintCheck_.frames != 0 ||
                 ((physiqueOn_.load() || physiqueHeld_.load()) && frame >= nextPhysique_) ||
                 (missionSkipping_.load() && now >= missionSkip_.nextAt) ||
@@ -1421,7 +1406,11 @@ void GameActions::OnDeferred() {
 
 void GameActions::OnScript() {
     // Called all the time: nothing but this check when nothing is asked.
-    if ((scriptAsked_.load(std::memory_order_relaxed) == 0 && !taskHeld_.load(std::memory_order_relaxed)) || broken_.load()) {
+    if ((scriptAsked_.load(std::memory_order_relaxed) == 0 && leavingCount_.load(std::memory_order_relaxed) == 0 &&
+         smokesAsked_.load(std::memory_order_relaxed) == 0 && cameraJob_.load(std::memory_order_relaxed) == kCameraIdle &&
+         modelJob_.load(std::memory_order_relaxed) == kModelIdle &&
+         !taskHeld_.load(std::memory_order_relaxed)) ||
+        broken_.load()) {
         return;
     }
     ++inside_;
@@ -1585,10 +1574,6 @@ bool GameActions::RunCall(const NativeCall& call, Refs& refs) {
                 if (!CarRef(refs)) return false;
                 args[n++] = reinterpret_cast<std::uint64_t>(refs.car);
                 continue;
-            case Arg::Kind::SpawnedAddress:
-                if (spawned_[0] == 0) return false;
-                args[n++] = reinterpret_cast<std::uint64_t>(spawned_);
-                continue;
             case Arg::Kind::Out:
                 std::memset(refs.out, 0, sizeof(refs.out));
                 args[n++] = reinterpret_cast<std::uint64_t>(refs.out);
@@ -1673,9 +1658,97 @@ void GameActions::MakeMine(const std::uint64_t* car) {
     Untrack(car, false);
 }
 
+// The game's vehicle cheat loads a model it doesn't have yet while everything waits, over 0.1 s for some (measured in
+// LarpMoreBetter, D-018): it's asked for first, in a script thread, and the cheat is called once it's there. Without
+// a way to do that, or if it takes too long, at once as before.
+namespace {
+constexpr std::uint64_t kRequestModel = 0x9DB903CF05D701C5;       // REQUEST_MODEL(model, soon)
+constexpr std::uint64_t kModelLoaded = 0x622A2E49ED7C4747;        // HAS_MODEL_LOADED(model)
+constexpr std::uint64_t kModelNotNeeded = 0xD742B065B5269106;     // SET_MODEL_AS_NO_LONGER_NEEDED(model)
+constexpr unsigned long long kMostLoadMs = 2000;
+}  // namespace
+
+void GameActions::LoadThenSpawn(std::uint64_t model, bool inside) {
+    // Asked again before the one before was there: that one now.
+    if (loading_.model != 0 && !loading_.called) {
+        const Loading before = loading_;
+        loading_.called = true;
+        modelJob_ = kModelLetGo;
+        CallSpawn(before.model, before.inside);
+    }
+    if (!CanRunScripts() || !HasNative(kRequestModel) || !HasNative(kModelLoaded) || !HasNative(kModelNotNeeded) ||
+        loading_.model != 0 || Yes(kModelLoaded, &model, 1)) {
+        return CallSpawn(model, inside);
+    }
+    loading_ = {model, inside, false, GetTickCount64() + kMostLoadMs};
+    modelJob_ = kModelAsk;
+}
+
+void GameActions::StepLoading() {
+    if (loading_.model == 0 || loading_.called) return;
+    if (!Yes(kModelLoaded, &loading_.model, 1) && GetTickCount64() < loading_.until) return;
+    loading_.called = true;
+    modelJob_ = kModelLetGo;  // first: the call may fault
+    CallSpawn(loading_.model, loading_.inside);
+}
+
+void GameActions::ModelWork() {
+    const int job = modelJob_.exchange(kModelIdle);
+    if (loading_.model == 0) return;
+    if (job == kModelAsk) {
+        const std::uint64_t args[2] = {loading_.model, 1};
+        Native(kRequestModel, args, 2, nullptr);
+    } else if (job == kModelLetGo) {
+        const std::uint64_t args[1] = {loading_.model};
+        loading_ = {};
+        Native(kModelNotNeeded, args, 1, nullptr);
+    }
+}
+
+void GameActions::CallSpawn(std::uint64_t model, bool inside) {
+    // The function the game's vehicle cheats call with their model's key:
+    // sub rsp,28h; mov rcx,imm64; call rel32. Two or more must agree.
+    const std::uintptr_t table = At(Site::CheatTable);
+    std::uintptr_t target = 0;
+    int seen = 0;
+    for (int i = 0; i < 16; ++i) {
+        const std::uintptr_t h = *reinterpret_cast<const std::uintptr_t*>(table + i * 8);
+        if (h < image_.base || h + 19 > image_.base + image_.size) continue;
+        const auto* code = reinterpret_cast<const std::uint8_t*>(h);
+        const std::uint8_t start[] = {0x48, 0x83, 0xEC, 0x28, 0x48, 0xB9};
+        if (std::memcmp(code, start, sizeof(start)) != 0 || code[14] != 0xE8) continue;
+        const std::uintptr_t to = h + 19 + static_cast<std::int32_t>(U32(code + 15));
+        if (target != 0 && to != target) return Note("Spawn: the game's vehicle cheats call different functions");
+        target = to;
+        ++seen;
+    }
+    if (seen < 2 || target < image_.base || target >= image_.base + image_.size) {
+        return Note("Spawn: the game's vehicle spawn wasn't found");
+    }
+    LARGE_INTEGER from{}, to{}, second{};
+    QueryPerformanceCounter(&from);
+    reinterpret_cast<void (*)(std::uint64_t)>(target)(model);
+    QueryPerformanceCounter(&to);
+    QueryPerformanceFrequency(&second);
+    if (const long long ms = (to.QuadPart - from.QuadPart) * 1000 / second.QuadPart; ms >= 10) {
+        Note("Spawn: the game's own part of it took (ms)", ms);
+    }
+    // Found over the next seconds, once the game has made it.
+    spawning_.key = model;
+    spawning_.settle = 0;
+    spawning_.inside = inside;
+    spawning_.next = frames_.load() + 5;
+    spawning_.until = frames_.load() + 600;
+    Refs refs;
+    CarRef(refs);
+    spawning_.were[0] = refs.car[0];
+    spawning_.were[1] = refs.car[1];
+}
+
 void GameActions::LookForSpawned(unsigned long long frame) {
     if (spawning_.key == 0 || frame < spawning_.next) return;
     spawning_.next = frame + 10;
+    if (spawning_.settle > 0) return FinishSpawned(frame);
     Refs refs;
     std::uint64_t found[2] = {};
     if (CarRef(refs) && !(refs.car[0] == spawning_.were[0] && refs.car[1] == spawning_.were[1]) &&
@@ -1728,6 +1801,9 @@ void GameActions::LookForSpawned(unsigned long long frame) {
         }
         return;
     }
+    // Moving one the game hasn't given its physics yet is the likely cause of D-017.
+    constexpr std::uint64_t kHavePhysics = 0x4D5F4AE35AED4C0E;  // DOES_ENTITY_HAVE_PHYSICS(entity)
+    if (HasNative(kHavePhysics) && frame < spawning_.until && !Yes(kHavePhysics, found, 2)) return;
     MakeMine(found);
     // Despawn previous: the one spawned before goes, unless you're in it.
     if (despawnPrevious_.load() && spawned_[0] != 0 && !(spawned_[0] == found[0] && spawned_[1] == found[1]) &&
@@ -1747,18 +1823,40 @@ void GameActions::LookForSpawned(unsigned long long frame) {
         TrimSpawned(refs.car, found);
     }
     const bool wasIn = refs.car[0] != 0 && refs.car[1] == found[1];
-    SettleSpawned(found, !wasIn);
-    if (spawning_.inside && !wasIn && PlayerRef(refs)) {
+    spawning_.wasIn = wasIn;
+    spawning_.settle = 3;
+    FinishSpawned(frame);
+}
+
+// On the ground and you in it. The game can still fault on a vehicle this new, which ends ViceX's turn: it's put in
+// place at most twice, a few updates apart, and the third time only what's left is done.
+void GameActions::FinishSpawned(unsigned long long frame) {
+    const int tries = spawning_.settle--;
+    if (!Exists(spawned_)) {
+        spawning_.settle = 0;
+        spawning_.key = 0;
+        return Note("Spawn: the new vehicle went away");
+    }
+    if (tries > 1) SettleSpawned(spawned_, !spawning_.wasIn);
+    if (tries == 2) {
+        // It works, only not that early: teleports use the same native, and mustn't lose it for this.
+        for (auto& m : missed_) {
+            if (m.first == native::kSetEntityCoords) m.second = 0;
+        }
+    }
+    Refs refs;
+    if (spawning_.inside && !spawning_.wasIn && PlayerRef(refs)) {
         // The driver's seat.
-        const std::uint64_t args[5] = {refs.me[0], refs.me[1], found[0], found[1], ~0ull};
+        const std::uint64_t args[5] = {refs.me[0], refs.me[1], spawned_[0], spawned_[1], ~0ull};
         Native(native::kSetPedIntoVehicle, args, 5, nullptr);
     }
     AcquireSRWLockExclusive(&lock_);
     if (carWant_.model == spawning_.key) {
-        fitting_ = {{found[0], found[1]}, std::move(carWant_.parts), 0, frame + 20};
+        fitting_ = {{spawned_[0], spawned_[1]}, std::move(carWant_.parts), 0, frame + 20};
         carWant_ = {};
     }
     ReleaseSRWLockExclusive(&lock_);
+    spawning_.settle = 0;
     spawning_.key = 0;
     Note("Spawn: the new vehicle is the player's (not stolen)");
 }
@@ -2072,7 +2170,6 @@ void GameActions::ClearSweep(bool vehicles, float radius) {
     constexpr std::uint64_t kIsPedAPlayer = 0x73934974EDACB3CB;    // IS_PED_A_PLAYER(ped)
     constexpr std::uint64_t kPedInSeat = 0x8F49AC9944BF22DD;       // GET_PED_IN_VEHICLE_SEAT(vehicle, seat)
     constexpr std::uint64_t kDeletePed = 0x066C9A3A33F10EBF;       // DELETE_PED(Ped*)
-    constexpr std::uint64_t kDeleteEntity = 0x42E65B68B32C7387;    // DELETE_ENTITY(Entity*)
     constexpr std::uint32_t kMission = 7;
     if (!HasNative(kPopulationType) || !HasNative(kIsPedAPlayer) || !HasNative(kDeletePed) ||
         !HasNative(native::kSetEntityAsMissionEntity)) {
@@ -2097,19 +2194,7 @@ void GameActions::ClearSweep(bool vehicles, float radius) {
         if (same(a.ref, refs.me) || same(a.ref, refs.partner) || yes(kIsPedAPlayer, a.ref) || mission(a.ref)) return true;
         return std::any_of(guards_.begin(), guards_.end(), [&](const Guard& g) { return g.ped != 0 && g.ped == a.entity; });
     };
-    const auto remove = [&](const std::uint64_t* e, bool ped) {
-        const std::uint64_t own[4] = {e[0], e[1], 1, 1};
-        Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
-        alignas(16) std::uint64_t gone[2] = {e[0], e[1]};
-        const std::uint64_t at[1] = {reinterpret_cast<std::uint64_t>(gone)};
-        bool ok = Native(ped ? kDeletePed : native::kDeleteVehicle, at, 1, nullptr);
-        if (!ok && HasNative(kDeleteEntity)) {
-            gone[0] = e[0];
-            gone[1] = e[1];
-            ok = Native(kDeleteEntity, at, 1, nullptr);
-        }
-        return ok;
-    };
+    const auto remove = [&](const std::uint64_t* e, bool ped) { return Away(e, ped ? kAwayPerson : kAwayVehicle); };
     int removed = 0, kept = 0;
     for (int i = 0; i < n; ++i) {
         const Around& a = found[static_cast<std::size_t>(i)];
@@ -3483,11 +3568,7 @@ void GameActions::FinishOwn() {
             if (!Native(native::kDecorExistOn, ask, 3, out) || (out[0] & 0xFF) == 0) continue;
             std::memset(out, 0, sizeof(out));
             if (!Native(native::kDecorGetInt, ask, 3, out) || static_cast<std::uint32_t>(out[0]) != own_.oldId) continue;
-            const std::uint64_t mission[4] = {ref[0], ref[1], 1, 1};
-            Native(native::kSetEntityAsMissionEntity, mission, 4, nullptr);
-            alignas(16) std::uint64_t gone[2] = {ref[0], ref[1]};
-            const std::uint64_t del[1] = {reinterpret_cast<std::uint64_t>(gone)};
-            if (Native(native::kDeleteVehicle, del, 1, nullptr)) ++sent;
+            if (DeleteVehicleRef(ref)) ++sent;
         }
     }
     char line[320];
@@ -3532,6 +3613,10 @@ void GameActions::SpawnGuard(std::uint64_t model, std::uint32_t weapon) {
 
 void GameActions::ScriptWork() {
     if (taskHeld_.load()) StepTask();
+    if (leavingCount_.load() != 0) TakeLeaving();
+    if (smokesAsked_.load() != 0) SmokeWork();
+    if (cameraJob_.load() != kCameraIdle) CameraWork();
+    if (modelJob_.load() != kModelIdle) ModelWork();
     if (scriptAsked_.load() == 0) return;
     std::vector<Request> asked;
     AcquireSRWLockExclusive(&lock_);
@@ -3649,7 +3734,16 @@ bool GameActions::DoPerson(int what, std::uint64_t model, std::uint32_t weapon) 
         direct::PedTaskCells(key, at[0], static_cast<std::uint32_t>(at[1]), facing, token, args);
         if (!Native(native::kCreatePedAsync, args, 14, task)) return Note("Spawn person: the game's ped native isn't there"), true;
     }
-    PersonWatch watch{key, task[0], std::move(before), frames_.load() + 30, GetTickCount64() + 15000, what, guard, weapon};
+    // By name: in a list, a field added in the middle once made every bodyguard a passer-by (D-019).
+    PersonWatch watch;
+    watch.key = key;
+    watch.task = task[0];
+    watch.before = std::move(before);
+    watch.next = frames_.load() + 30;
+    watch.until = GetTickCount64() + 15000;
+    watch.what = what;
+    watch.guard = guard;
+    watch.weapon = weapon;
     // Held at once: a task nobody holds is reclaimed within a frame.
     if (task[0] < 0x10000 || !PinTask(watch.holder, static_cast<std::uintptr_t>(task[0]))) {
         NoteHex(guard ? "Bodyguard: the game gave no task ViceX could hold (model, task)"
@@ -3949,19 +4043,72 @@ void GameActions::StepGrip() {
 // The waypoint where the camera sees it: its place on the map (at the
 // player's height when the map gives none), how far along the ground, and
 // the game's own world-to-screen. Every third update, only while asked.
-// A vehicle away: made a mission's entity first (the only kind the natives
-// delete), DELETE_VEHICLE, then DELETE_ENTITY if that one isn't there.
-bool GameActions::DeleteVehicleRef(const std::uint64_t* ref) {
+// Something away: made a mission's entity first (the only kind the natives
+// delete), DELETE_VEHICLE or DELETE_PED, then DELETE_ENTITY if that one isn't
+// there. The first of them gives it to the script that calls, and faults
+// where there's none (D-011), so it's done in one of the game's script
+// threads when ViceX has a way there.
+bool GameActions::TakeAway(const std::uint64_t* ref, int what) {
     constexpr std::uint64_t kDeleteEntity = 0x42E65B68B32C7387;  // DELETE_ENTITY(Entity*)
+    constexpr std::uint64_t kDeletePed = 0x066C9A3A33F10EBF;     // DELETE_PED(Ped*)
     const std::uint64_t own[4] = {ref[0], ref[1], 1, 1};
     Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
     alignas(16) std::uint64_t gone[2] = {ref[0], ref[1]};
     const std::uint64_t at[1] = {reinterpret_cast<std::uint64_t>(gone)};
-    if (HasNative(native::kDeleteVehicle) && Native(native::kDeleteVehicle, at, 1, nullptr)) return true;
+    const std::uint64_t first = what == kAwayPerson ? kDeletePed : what == kAwayVehicle ? native::kDeleteVehicle : kDeleteEntity;
+    if (HasNative(first) && Native(first, at, 1, nullptr)) return true;
+    if (first == kDeleteEntity) return false;
     gone[0] = ref[0];
     gone[1] = ref[1];
     return HasNative(kDeleteEntity) && Native(kDeleteEntity, at, 1, nullptr);
 }
+
+bool GameActions::LeaveToScript(const std::uint64_t* ref, int what) {
+    if (!CanRunScripts()) return false;
+    constexpr std::size_t kMostWaiting = 256;  // more than one sweep's
+    AcquireSRWLockExclusive(&lock_);
+    const bool room = leaving_.size() < kMostWaiting;
+    if (room) leaving_.push_back({{ref[0], ref[1]}, what});
+    leavingCount_ = static_cast<int>(leaving_.size());
+    ReleaseSRWLockExclusive(&lock_);
+    return room;
+}
+
+bool GameActions::Away(const std::uint64_t* ref, int what) {
+    if (ref[0] == 0 && ref[1] == 0) return false;
+    return LeaveToScript(ref, what) || TakeAway(ref, what);
+}
+
+void GameActions::KeepHere(const std::uint64_t* ref) {
+    if (ref[0] != 0 || ref[1] != 0) LeaveToScript(ref, kKeepHere);
+}
+
+// One at a time out of the list first: a fault ends this turn, and the next one goes on with the rest.
+void GameActions::TakeLeaving() {
+    int kept = 0;
+    for (;;) {
+        Leaving next;
+        AcquireSRWLockExclusive(&lock_);
+        const bool any = !leaving_.empty();
+        if (any) {
+            next = leaving_.front();
+            leaving_.erase(leaving_.begin());
+        }
+        leavingCount_ = static_cast<int>(leaving_.size());
+        ReleaseSRWLockExclusive(&lock_);
+        if (!any) break;
+        if (!Exists(next.ref.data())) continue;
+        if (next.what == kKeepHere) {
+            const std::uint64_t own[4] = {next.ref[0], next.ref[1], 1, 1};
+            Native(native::kSetEntityAsMissionEntity, own, 4, nullptr);
+            continue;
+        }
+        if (!TakeAway(next.ref.data(), next.what)) ++kept;
+    }
+    if (kept > 0) Note("Delete: the game didn't take these away", kept);
+}
+
+bool GameActions::DeleteVehicleRef(const std::uint64_t* ref) { return Away(ref, kAwayVehicle); }
 
 void GameActions::StepSpawned(unsigned long long frame) {
     if (Recent(headingAt_) && frame % 10 == 0) {
@@ -3974,6 +4121,19 @@ void GameActions::StepSpawned(unsigned long long frame) {
                 heading_ = std::isfinite(h) ? std::fmod(std::fmod(h, 360.0f) + 360.0f, 360.0f) : -1.0f;
             }
         }
+    }
+    const auto forget = [&](const std::uint64_t* ref) {
+        const std::array<std::uint64_t, 2> gone{ref[0], ref[1]};
+        spawnedAll_.erase(std::remove(spawnedAll_.begin(), spawnedAll_.end(), gone), spawnedAll_.end());
+        if (spawned_[0] == gone[0] && spawned_[1] == gone[1]) spawned_[0] = spawned_[1] = 0;
+    };
+    if (deleteMineAsk_.exchange(false)) {
+        Refs refs;
+        if (CarRef(refs) && Away(refs.car, kAwayEntity)) forget(refs.car);
+    }
+    if (deleteLastAsk_.exchange(false) && spawned_[0] != 0) {
+        const std::uint64_t last[2] = {spawned_[0], spawned_[1]};
+        if (Away(last, kAwayEntity)) forget(last);
     }
     if (!deleteSpawnedAsk_.exchange(false)) return;
     Refs refs;
@@ -4195,39 +4355,9 @@ void GameActions::Perform(const Request& r) {
             trip_.next = frames_.load();
             return;
         }
-        case Kind::Spawn: {
+        case Kind::Spawn:
             if (!CanSpawn() || Ped() == 0) return Note("Spawn: no player");
-            // The function the game's vehicle cheats call with their model's key:
-            // sub rsp,28h; mov rcx,imm64; call rel32. Two or more must agree.
-            const std::uintptr_t table = At(Site::CheatTable);
-            std::uintptr_t target = 0;
-            int seen = 0;
-            for (int i = 0; i < 16; ++i) {
-                const std::uintptr_t h = *reinterpret_cast<const std::uintptr_t*>(table + i * 8);
-                if (h < image_.base || h + 19 > image_.base + image_.size) continue;
-                const auto* code = reinterpret_cast<const std::uint8_t*>(h);
-                const std::uint8_t start[] = {0x48, 0x83, 0xEC, 0x28, 0x48, 0xB9};
-                if (std::memcmp(code, start, sizeof(start)) != 0 || code[14] != 0xE8) continue;
-                const std::uintptr_t to = h + 19 + static_cast<std::int32_t>(U32(code + 15));
-                if (target != 0 && to != target) return Note("Spawn: the game's vehicle cheats call different functions");
-                target = to;
-                ++seen;
-            }
-            if (seen < 2 || target < image_.base || target >= image_.base + image_.size) {
-                return Note("Spawn: the game's vehicle spawn wasn't found");
-            }
-            reinterpret_cast<void (*)(std::uint64_t)>(target)(r.value);
-            // Found over the next seconds, once the game has made it.
-            spawning_.key = r.value;
-            spawning_.inside = r.number != 0;
-            spawning_.next = frames_.load() + 5;
-            spawning_.until = frames_.load() + 600;
-            Refs refs;
-            CarRef(refs);
-            spawning_.were[0] = refs.car[0];
-            spawning_.were[1] = refs.car[1];
-            return;
-        }
+            return LoadThenSpawn(r.value, r.number != 0);
         case Kind::Native: {
             Refs refs;
             if (!RunCall(r.call, refs) && r.call.log) NoteHex("native not called (no player or vehicle)", r.call.hash);
@@ -4437,6 +4567,7 @@ void GameActions::Work() {
     }
     lap();
     if (!told_.exchange(true)) Note("Game actions: ViceX's first work ran on the game's thread");
+    StepLoading();
     LookForSpawned(frame);
     StepUntrack(frame);
     lap();
@@ -4551,6 +4682,7 @@ void GameActions::Work() {
     ++workUpdates_;
     workSecond_ += took;
     ++secondUpdates_;
+    updatesDone_.fetch_add(1, std::memory_order_relaxed);
     const unsigned long long nowMs = GetTickCount64();
     PublishWork(nowMs);
     if (workMinuteAt_ == 0) workMinuteAt_ = nowMs;

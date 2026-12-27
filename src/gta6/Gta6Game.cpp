@@ -12,6 +12,7 @@
 #include <xinput.h>
 #include <psapi.h>
 
+#include "core/AutoTest.h"
 #include "core/Lang.h"
 #include "core/Version.h"
 #include "gta6/DarnerTitle.h"
@@ -561,7 +562,7 @@ std::string Hex(std::uint64_t value) {
 
 Gta6Game::Gta6Game(const std::filesystem::path& dataFolder, const std::atomic<bool>& stop)
     : dataFolder_(dataFolder), stop_(stop) {
-    log::Write(std::string("Host: ") + HostName(host_) + (DarnerNative() != nullptr ? " (Native)" : ""));
+    log::Write(std::string("Host: ") + HostName(host_) + (NativeHost() != nullptr ? " (Native)" : ""));
     icons_.fill(-1);
     auto load = [this](const char* name) {
         const int image = overlay_.LoadImageFile(dataFolder_ / name);
@@ -606,8 +607,8 @@ bool Gta6Game::ConnectToGame() {
     GameImage found;
     if (!FindGameImage(kMinImageBytes, found)) return false;
     imageThere_ = true;
-    // Darner Native loads the mods, then changes the game's code, then starts
-    // it: leave the code alone until the game has its window.
+    // A native engine loads the mods around the time it changes the game's
+    // code, then starts the game: leave the code alone until the game has its window.
     if (found.program && !Overlay::GameHasWindow()) return false;
     image_ = found;
     log::Write("Found the game's image at " + Hex(image_.base) + " (" + std::to_string(image_.size >> 20) + " MB)");
@@ -654,6 +655,8 @@ void Gta6Game::BlockGameInputThisFrame() {
     menuOpenAt_ = now;
     padHold_.MenuOpenThisFrame();
     xinputHold_.MenuOpenThisFrame();
+    sdlHold_.MenuOpenThisFrame();
+    hidHold_.MenuOpenThisFrame();
     keyBlock_.MenuOpenThisFrame(overlay_.GameWindow());
 }
 
@@ -1109,19 +1112,6 @@ void Gta6Game::SetUnlimitedBreath(bool on) {
 void Gta6Game::SuperJumpThisFrame() { actions_.SuperJump(); }
 
 namespace {
-// The first gamepad, through XInput loaded when first needed.
-bool ReadPad(XINPUT_GAMEPAD& pad) {
-    using GetState = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
-    static const GetState getState = [] {
-        HMODULE library = LoadLibraryW(L"xinput1_4.dll");
-        return library != nullptr ? reinterpret_cast<GetState>(GetProcAddress(library, "XInputGetState")) : nullptr;
-    }();
-    XINPUT_STATE state{};
-    if (getState == nullptr || getState(0, &state) != ERROR_SUCCESS) return false;
-    pad = state.Gamepad;
-    return true;
-}
-
 bool GameInFront() {
     DWORD process = 0;
     GetWindowThreadProcessId(GetForegroundWindow(), &process);
@@ -1146,7 +1136,7 @@ void Gta6Game::ReadFlyKeys(float& forward, float& right, float& up, bool& fast) 
     up = (down(VK_SPACE) ? 1.0f : 0.0f) - (down(VK_CONTROL) ? 1.0f : 0.0f);
     fast = down(VK_SHIFT);
     XINPUT_GAMEPAD pad{};
-    if (!ReadPad(pad)) return;
+    if (!pads_.Now(pad)) return;
     forward = std::clamp(forward + Stick(pad.sThumbLY), -1.0f, 1.0f);
     right = std::clamp(right + Stick(pad.sThumbLX), -1.0f, 1.0f);
     up = std::clamp(up + ((pad.wButtons & XINPUT_GAMEPAD_X) != 0 ? 1.0f : 0.0f) -
@@ -1239,9 +1229,7 @@ bool Gta6Game::BoostVehicle() {
 
 bool Gta6Game::DeleteVehicle() {
     if (!InVehicle()) return false;
-    // Only a mission's own entity can be deleted; the native clears the reference.
-    actions_.Call(nat::kSetEntityAsMissionEntity, {A::Car(), A::Num(1), A::Num(1)});
-    actions_.Call(nat::kDeleteEntity, {A::CarAddress()});
+    actions_.DeleteMine();
     return true;
 }
 
@@ -1349,11 +1337,11 @@ std::vector<GamePage> Gta6Game::GamePages() {
         {"Criminal profile", brand::kPlayer, Icon::SectionPlayer, "Player"},
         {"NPCs", brand::kWorld, Icon::SectionWorld, "World"},
         {"Police", brand::kWorld, Icon::SectionWorld, "World"},
-        {"Missions", brand::kTeleport, Icon::SectionTeleport},
+        {"Missions", brand::kTeleport, Icon::SectionMissions},
         {"Camera and HUD", brand::kDisplay, Icon::SectionDisplay, "Display"},
         {"Radio", brand::kVehicles, Icon::SectionVehicles, "Vehicles"},
         {"ESP", brand::kDisplay, Icon::SectionDisplay, "Display"},
-        {"Tools", brand::kFavorites, Icon::SectionSettings, "", "ViceX"},
+        {"Tools", brand::kFavorites, Icon::SectionTools, "", "ViceX"},
     };
     AddExtraPages(pages);
     AddTrustPages(pages);
@@ -1696,7 +1684,7 @@ void Gta6Game::KeepAutopilot() {
         static constexpr int kKeys[] = {'W', 'A', 'S', 'D', VK_SPACE, 'F'};
         for (int key : kKeys) held = held || (GetAsyncKeyState(key) & 0x8000) != 0;
         XINPUT_GAMEPAD pad{};
-        if (!held && ReadPad(pad)) {
+        if (!held && pads_.Now(pad)) {
             // Well past where a resting stick or finger is.
             constexpr int kStick = 16000, kTrigger = 60;
             held = std::abs(static_cast<int>(pad.sThumbLX)) > kStick || std::abs(static_cast<int>(pad.sThumbLY)) > kStick ||
@@ -1744,7 +1732,7 @@ bool Gta6Game::BrakeHeld() {
     if (!GameInFront()) return false;
     if ((GetAsyncKeyState('S') & 0x8000) != 0) return true;
     XINPUT_GAMEPAD pad{};
-    return ReadPad(pad) && pad.bLeftTrigger > 64;
+    return pads_.Now(pad) && pad.bLeftTrigger > 64;
 }
 
 void Gta6Game::PedalsHeld(bool& gas, bool& brake) {
@@ -1754,7 +1742,7 @@ void Gta6Game::PedalsHeld(bool& gas, bool& brake) {
     gas = down('W');
     brake = down('S') || down(VK_SPACE);
     XINPUT_GAMEPAD pad{};
-    if (!ReadPad(pad)) return;
+    if (!pads_.Now(pad)) return;
     gas = gas || pad.bRightTrigger > 40;
     brake = brake || pad.bLeftTrigger > 40;
 }
@@ -2309,9 +2297,7 @@ std::string Gta6Game::UseGameOption(const std::string& key, int value) {
         return "Nitrous refilled";
     }
     if (key == "Vehicles/Delete last spawned") {
-        // As Delete vehicle: made a mission's entity first, the only kind the native deletes.
-        actions_.Call(nat::kSetEntityAsMissionEntity, {A::SpawnedCar(), A::Num(1), A::Num(1)});
-        actions_.Call(nat::kDeleteEntity, {A::SpawnedAddress()});
+        actions_.DeleteLastSpawned();
         return "Last spawned vehicle deleted (if it was still there)";
     }
     if (key == "Weapons/Drop current weapon") {
@@ -3586,6 +3572,7 @@ void Gta6Game::BeginFrame() {
     actions_.TakeLog(lines);
     for (const auto& line : lines) {
         log::Write(line);
+        if (unattended_ && autotest::SoundsWrong(line)) trouble_.push_back(line);
         // What Make it mine ended with, on screen too: it's done on the game's thread, after the menu's notice.
         static const std::string kOwn = "Make it mine: ";
         if (line.rfind(kOwn, 0) == 0) notices_.push_back(line.substr(kOwn.size()));
@@ -3688,7 +3675,7 @@ bool Gta6Game::HasIcon(Icon icon) {
 
 bool Gta6Game::RequestText(const std::string& title, std::string& text) {
     // The box belongs over the game: with no game window (tests, previews) there's nothing to ask over.
-    if (overlay_.GameWindow() == nullptr) return false;
+    if (overlay_.GameWindow() == nullptr || unattended_) return false;
     // The menu is hidden while the box is open.
     overlay_.Begin();
     overlay_.Present(false);

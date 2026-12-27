@@ -182,6 +182,7 @@ void BenchLooks(const fs::path& data, int width, int height) {
         const std::atomic<bool> stop{false};
         vicex::gta6::Gta6Game game(data, stop);
         game.ListEverything();
+        game.ListVehicles();
         game.Screen().UseFixedSize(width, height);
         vicex::Trainer trainer(game);
         Runner run(game, trainer);
@@ -201,6 +202,14 @@ void BenchLooks(const fs::path& data, int width, int height) {
         game.Screen().benchKinds_ = false;
         run.Bench("still", 300, 0);
         run.Bench("moving", 300, 12);
+        // A page with a picture for each row: every press reads and shrinks one.
+        run.Home();
+        for (const char* row : {"Vehicles", "Spawn vehicle", "Cars", "Sedans"}) {
+            run.WalkTo(row);
+            run.Do(vicex::Action::Select);
+        }
+        run.Frames(900);
+        run.Bench("pictures", 300, 10);
     }
 }
 
@@ -252,6 +261,8 @@ int wmain(int argc, wchar_t** argv) {
         {"14-add-ons", {Walk("Tools"), Press(Action::Select), Walk("Add-ons"), Press(Action::Select), Walk("Safety net")}},
         {"15-keys", {Walk("Settings"), Press(Action::Select), Walk("Keys"), Press(Action::Select), Press(Action::Down)}},
         {"16-picture", {Walk("Vehicles"), Press(Action::Select), Walk("Saved vehicles"), Press(Action::Select), Walk("Garage place")}},
+        {"17-vehicle", {Walk("Vehicles"), Press(Action::Select), Walk("Spawn vehicle"), Press(Action::Select), Walk("Cars"), Press(Action::Select),
+                        Walk("Supercars"), Press(Action::Select), Walk("Truffade Thrax")}},
     };
 
     int result = 0;
@@ -269,6 +280,7 @@ int wmain(int argc, wchar_t** argv) {
             }
         } game(data, stop);
         game.ListEverything();
+        game.ListVehicles();
         game.Screen().UseFixedSize(width, height);
         vicex::Trainer trainer(game);
         Runner run(game, trainer);

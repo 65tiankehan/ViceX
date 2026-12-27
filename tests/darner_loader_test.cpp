@@ -122,9 +122,11 @@ int WithOfflineClient(const std::wstring& vicex, const std::wstring& core, bool 
     return 0;
 }
 
-// A story game where a co-op session starts later: darner writes it to this process's log, or Menyoo's thread appears.
+// A story game where a co-op session starts later: darner writes it to this process's log, or a thread of the session's
+// appears (`thread`: Menyoo's, or one of Mandy's).
 // `native`: as Darner Native does, the log has another process's number and DARNER_LOG_FILE names it.
-int WithSession(const std::wstring& vicex, const std::wstring& core, bool byLog, bool native = false) {
+int WithSession(const std::wstring& vicex, const std::wstring& core, const wchar_t* threadName, bool native = false) {
+    const bool byLog = threadName == nullptr;
     const std::wstring home = TempFolder(), mods = home + L"\\mods", folder = mods + L"\\vicex", logs = home + L"\\logs";
     for (const auto& each : {home, mods, folder, logs}) CreateDirectoryW(each.c_str(), nullptr);
     CopyFileW(vicex.c_str(), (mods + L"\\vicex.dll").c_str(), FALSE);
@@ -147,14 +149,17 @@ int WithSession(const std::wstring& vicex, const std::wstring& core, bool byLog,
         log << "layer attached\n" << std::flush;
     } else {
         const HANDLE thread = CreateThread(nullptr, 0, [](LPVOID) -> DWORD { Sleep(INFINITE); return 0; }, nullptr, 0, nullptr);
-        SetThreadDescription(thread, L"menyoo-coop-keepalive");
+        SetThreadDescription(thread, L"leonida-online-");  // only like one of them
+        Check(WaitForCalls(calls, 2, 4500).size() == 1, "a thread with another name changes nothing");
+        SetThreadDescription(thread, threadName);
     }
     const auto lines = WaitForCalls(calls, 2, 6000);
     Check(lines.size() == 2 && lines[1] == L"stop", byLog ? "the core stops when darner's log shows a session"
-                                                           : "the core stops when Menyoo's co-op thread appears");
+                                                           : "the core stops when a co-op session's thread appears");
     Sleep(300);
     const std::string said = ReadText(folder + L"\\vicex.log");
-    Check(said.find(byLog ? "darner's multiplayer (F1 > Online) is on" : "a co-op session (Menyoo) is on") != std::string::npos,
+    const bool mandy = !byLog && std::wstring(threadName) != L"menyoo-coop-keepalive";
+    Check(said.find(byLog ? "darner's multiplayer (F1 > Online) is on" : mandy ? "Mandy's multiplayer (F1 > Online) is on" : "a co-op session (Menyoo) is on") != std::string::npos,
           "vicex.log says why");
     std::fflush(stdout);
     TerminateProcess(GetCurrentProcess(), g_failures == 0 ? 0 : 1);
@@ -189,9 +194,11 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 3 && std::wstring(argv[3]) == L"--vimp") return InVimp(argv[1], argv[2]);
     if (argc > 3 && std::wstring(argv[3]) == L"--vimp-offline") return WithOfflineClient(argv[1], argv[2], false);
     if (argc > 3 && std::wstring(argv[3]) == L"--vimp-joined") return WithOfflineClient(argv[1], argv[2], true);
-    if (argc > 3 && std::wstring(argv[3]) == L"--session-log") return WithSession(argv[1], argv[2], true);
-    if (argc > 3 && std::wstring(argv[3]) == L"--session-thread") return WithSession(argv[1], argv[2], false);
-    if (argc > 3 && std::wstring(argv[3]) == L"--session-native") return WithSession(argv[1], argv[2], true, true);
+    if (argc > 3 && std::wstring(argv[3]) == L"--session-log") return WithSession(argv[1], argv[2], nullptr);
+    if (argc > 3 && std::wstring(argv[3]) == L"--session-thread") return WithSession(argv[1], argv[2], L"menyoo-coop-keepalive");
+    if (argc > 3 && std::wstring(argv[3]) == L"--session-mandy") return WithSession(argv[1], argv[2], L"leonida-online-hud");
+    if (argc > 3 && std::wstring(argv[3]) == L"--session-mandy-joining") return WithSession(argv[1], argv[2], L"leonida-online");
+    if (argc > 3 && std::wstring(argv[3]) == L"--session-native") return WithSession(argv[1], argv[2], nullptr, true);
     const std::wstring mods = TempFolder();
     const std::wstring folder = mods + L"\\vicex";
     CreateDirectoryW(mods.c_str(), nullptr);
@@ -269,6 +276,8 @@ int wmain(int argc, wchar_t** argv) {
     Check(RunSelf(argv, L"--session-log"), "ViceX stops when darner's multiplayer starts");
     Check(RunSelf(argv, L"--session-native"), "and in Darner Native, whose log has another process's number");
     Check(RunSelf(argv, L"--session-thread"), "ViceX stops when a Menyoo co-op session starts");
+    Check(RunSelf(argv, L"--session-mandy"), "ViceX stops when Mandy's multiplayer is on");
+    Check(RunSelf(argv, L"--session-mandy-joining"), "and as soon as it connects");
 
     // A story game with VI:MP installed, the same after joining a server, and a game VI:MP starts itself.
     Check(RunSelf(argv, L"--vimp-offline"), "ViceX runs in a story game where VI:MP is loaded offline");

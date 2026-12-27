@@ -228,15 +228,14 @@ std::string VimpGame() {
     return offline ? "" : "an old VI:MP client (vimp.asi, before 0.3.5) is loaded in this game";
 }
 
-// A co-op session inside the game itself: darner's F1 > Online, which hosts and joins with Menyoo DX12's co-op, and
-// that co-op in a Menyoo of the player's own. Both are found by what they show: darner writes each session to this
-// process's log, beside the mods folder, and a session with a room code keeps a thread with a name of its own.
+// A co-op session inside the game itself: darner's and Mandy's F1 > Online, which host and join with Menyoo DX12's
+// co-op, and that co-op in a Menyoo of the player's own. They are found by what they show: darner writes each session to
+// this process's log, beside the mods folder; Mandy's and one with a room code keep threads with names of their own.
 class SessionWatch {
 public:
     std::string Look() {
         if (InDarnersLog()) return "darner's multiplayer (F1 > Online) is on";
-        if (ThreadNamed(L"menyoo-coop-keepalive")) return "a co-op session (Menyoo) is on in this game";
-        return {};
+        return InThreads();
     }
 
 private:
@@ -281,30 +280,42 @@ private:
         return on;
     }
 
-    static bool ThreadNamed(const wchar_t* name) {
+    static std::string InThreads() {
+        struct Sign {
+            const wchar_t* thread;
+            const char* says;
+        };
+        // Mandy: the first while it connects, the second for as long as the session lasts, the third reads its packets.
+        constexpr const char* kMandy = "Mandy's multiplayer (F1 > Online) is on";
+        static constexpr Sign kSigns[] = {{L"leonida-online", kMandy},
+                                          {L"leonida-online-hud", kMandy},
+                                          {L"online receive", "a co-op session is on in this game"},
+                                          {L"menyoo-coop-keepalive", "a co-op session (Menyoo) is on in this game"}};
         // Windows 10 1607 and later; looked up, so an older one still loads ViceX.
         using GetName = HRESULT(WINAPI*)(HANDLE, PWSTR*);
         static const auto getName =
             reinterpret_cast<GetName>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription"));
-        if (getName == nullptr) return false;
+        if (getName == nullptr) return {};
         const HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-        if (all == INVALID_HANDLE_VALUE) return false;
-        bool found = false;
+        if (all == INVALID_HANDLE_VALUE) return {};
+        const char* found = nullptr;
         THREADENTRY32 entry{};
         entry.dwSize = sizeof(entry);
-        for (BOOL more = Thread32First(all, &entry); more && !found; more = Thread32Next(all, &entry)) {
+        for (BOOL more = Thread32First(all, &entry); more && found == nullptr; more = Thread32Next(all, &entry)) {
             if (entry.th32OwnerProcessID != GetCurrentProcessId()) continue;
             const HANDLE thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
             if (thread == nullptr) continue;
             PWSTR text = nullptr;
             if (SUCCEEDED(getName(thread, &text)) && text != nullptr) {
-                found = std::wstring(text) == name;
+                for (const Sign& sign : kSigns) {
+                    if (std::wcscmp(text, sign.thread) == 0) found = sign.says;
+                }
                 LocalFree(text);
             }
             CloseHandle(thread);
         }
         CloseHandle(all);
-        return found;
+        return found != nullptr ? std::string(found) : std::string();
     }
 
     std::wstring log_;

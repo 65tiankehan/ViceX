@@ -87,7 +87,7 @@ bool MenuKeyBlock::Holding() {
 void MenuKeyBlock::MenuOpenThisFrame(HWND game) {
     const bool opening = !Holding();
     asked_.store(GetTickCount64(), std::memory_order_release);
-    if (DarnerNative() == nullptr) return;
+    if (NativeHost() == nullptr) return;
     if (opening && !g_keptFound) InstallKept();
     if (game == nullptr || watched_ == game) return;  // watched already, or it couldn't be
     if (messages_ != nullptr) UnhookWindowsHookEx(messages_);
@@ -151,7 +151,7 @@ void MenuKeyBlock::Install() {
 
 void MenuKeyBlock::InstallKept() {
     int patched = 0;
-    for (void** cell : FindKeptPointers(DarnerNative(), reinterpret_cast<void*>(g_original), kMostSlots)) {
+    for (void** cell : FindKeptPointers(NativeHost(), reinterpret_cast<void*>(g_original), kMostSlots)) {
         if (Hook(cell)) ++patched;
     }
     if (patched == 0) return;

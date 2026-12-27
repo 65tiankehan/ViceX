@@ -186,8 +186,8 @@ The last column holds the names of the RAGE script commands that did the same jo
 |---|---|---|---|
 | `AspectRatio`, `DrawBox`, `DrawLabel`, `MeasureLabel`, `DrawIcon`, `DrawHeaderImage` | the whole menu | **Done**: drawn by ViceX's own window over the game | |
 | `RequestText` | `Main menu/Search` | **Done**: ViceX's own text box | |
-| (gamepad) | | **Done**: read with XInput | |
-| `BlockGameInputThisFrame` | (none: keeps menu keys from the game) | **Controller, with darner's `DARNER_TRAINER=1`**: darner holds the D-pad, A, B, LB and RB while ViceX says on darner's shared page that the menu is open (`DarnerPadHold`); not tried in the game yet. Keys: use the number pad | `DISABLE_CONTROL_ACTION` |
+| (gamepad) | | **Done**: Xbox controllers with XInput, PS4 and PS5 ones from the device (`Pads`, `SonyPad.h`) | |
+| `BlockGameInputThisFrame` | (none: keeps menu keys from the game) | **Controller, with darner's `DARNER_TRAINER=1`**: darner holds the D-pad, A, B, LB and RB while ViceX says on darner's shared page that the menu is open (`DarnerPadHold`; without a page, ViceX holds them where the host reads them: `XInputPadHold`, `SdlPadHold`, `HidPadHold`); not tried in the game yet. Keys: use the number pad | `DISABLE_CONTROL_ACTION` |
 | `HideHudThisFrame` ★ | `Display/Hide game HUD` | | `HIDE_HUD_AND_RADAR_THIS_FRAME` |
 
 ### Player

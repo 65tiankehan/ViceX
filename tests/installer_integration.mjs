@@ -61,10 +61,10 @@ const feed = join(work, "releases.json");
 // Started from PowerShell 7, the .bat files inherit a PSModulePath whose first modules are PowerShell 7's, which
 // Windows PowerShell 5.1 loads with its own DLL, which has no Get-FileHash. Every run here gets one like it.
 const ps7Modules = join(work, "ps7-modules");
-function run(zip, args, input = "", bat = "install.bat") {
+function run(zip, args, input = "", bat = "install.bat", more = {}) {
   const r = spawnSync("cmd.exe", ["/d", "/s", "/c", `""${join(zip, bat)}" ${args}"`], {
     env: { ...process.env, VICEX_INSTALLER_HOME: home, VICEX_TEST_LOCALAPPDATA: local, VICEX_TEST_SEARCH: games,
-           VICEX_UPDATE_FEED: feed, PSModulePath: `${ps7Modules};${process.env.PSModulePath ?? ""}` },
+           VICEX_UPDATE_FEED: feed, PSModulePath: `${ps7Modules};${process.env.PSModulePath ?? ""}`, ...more },
     input,
     encoding: "utf8",
     windowsVerbatimArguments: true,
@@ -194,6 +194,24 @@ put(luciaSettings, bare);
 r = run(v2, "darlinglucia /y /nopause");
 check("DarlingLucia without the setting: says what to write", r.code === 0 && r.out.includes('"allowNativeMods": true') && read(luciaSettings) === bare, r.out);
 
+const carried = join(work, "DarlingLucia-v2.5.7-Portable");
+const carriedSettings = join(carried, "Data", "launcher-settings.json");
+put(join(carried, "DarlingLucia Launcher.exe"));
+put(join(carried, "portable.txt"));
+put(join(carried, "bin", "DarlingLucia.exe"));
+r = run(v2, `"${join(carried, "DarlingLucia Launcher.exe")}" /y /nopause`);
+check("DarlingLucia's portable copy, never opened: its Data's Mods, and what's left to do", r.code === 0 && core(join(carried, "Data", "Mods")) === "core 2.0.0" && r.out.includes("run install.bat again") && read(luciaSettings) === bare, r.out);
+put(carriedSettings, JSON.stringify({ dataDir: ".\\Data", allowNativeMods: false }));
+r = run(v1, `"${join(carried, "bin", "DarlingLucia.exe")}" /y /nopause`);
+check("DarlingLucia's portable copy by its game: the same folder, its own settings allowed", r.code === 0 && core(join(carried, "Data", "Mods")) === "core 1.0.0" && JSON.parse(read(carriedSettings)).allowNativeMods === true && read(luciaSettings) === bare && !existsSync(join(carried, "mods")), r.out);
+r = run(v2, `"${join(carried, "Data", "Mods")}" /y /nopause`);
+check("DarlingLucia's portable copy by its mods folder, as update.bat names it", r.code === 0 && core(join(carried, "Data", "Mods")) === "core 2.0.0" && r.out.includes("loads mods already"), r.out);
+const elsewhere = join(work, "lucia-elsewhere");
+mkdirSync(elsewhere, { recursive: true });
+put(carriedSettings, JSON.stringify({ dataDir: elsewhere, allowNativeMods: false }));
+r = run(v2, `"${carried}" /y /nopause`);
+check("DarlingLucia's portable copy with a data folder of its own: that one's Mods", r.code === 0 && core(join(elsewhere, "Mods")) === "core 2.0.0" && JSON.parse(read(carriedSettings)).allowNativeMods === true, r.out);
+
 const versions = join(local, "VIctoryBogdy", "launcher", "versions");
 put(join(versions, "v2.5.0", "victory-amd.exe"));
 r = run(v2, "bogdy /y /nopause");
@@ -203,14 +221,138 @@ r = run(v2, "bogdy /y /nopause");
 check("victory-bogdy with two versions: /y asks for one", r.code === 1 && r.out.includes("v2.5.0") && r.out.includes("v2.6.0") && !existsSync(join(versions, "v2.6.0", "mods")), r.out);
 r = run(v2, "/nopause", "5\n2\n");
 check("menu: 5, then the second one", r.code === 0 && r.out.includes("Installed"), r.out);
+
+const nvidia = join(local, "VIctoryBogdy-NVIDIA", "versions", "v1.0.2");
+const nvidiaHome = join(local, "Bogdy");
+mkdirSync(join(nvidiaHome, "data"), { recursive: true });
+r = run(v2, "/nopause", "5\nQ\n");
+check("a Bogdy folder without mods isn't the NVIDIA edition", !r.out.includes("(NVIDIA)") && !existsSync(join(nvidiaHome, "mods")), r.out);
+put(join(nvidia, "Bogdy.exe"));
+put(join(nvidia, "native", "bogdy-engine.exe"));
+r = run(v2, `"${join(nvidia, "Bogdy.exe")}" /y /nopause`);
+check("victory-bogdy for NVIDIA by Bogdy.exe: into its own mods folder, and says to switch it on", r.code === 0 && core(join(nvidiaHome, "mods")) === "core 2.0.0" && r.out.includes("into victory-bogdy (NVIDIA):") && r.out.includes("switch vicex.dll on") && !r.out.includes("after it updates") && !existsSync(join(nvidia, "mods")), r.out);
+r = run(v1, `"${join(nvidia, "native", "bogdy-engine.exe")}" /y /nopause`);
+check("victory-bogdy for NVIDIA by its engine: the same folder", r.code === 0 && core(join(nvidiaHome, "mods")) === "core 1.0.0" && !existsSync(join(nvidia, "native", "mods")), r.out);
+r = run(v2, `"${join(nvidiaHome, "mods")}" /y /nopause`);
+check("victory-bogdy for NVIDIA by its mods folder, as update.bat names it", r.code === 0 && core(join(nvidiaHome, "mods")) === "core 2.0.0", r.out);
+r = run(v2, "bogdy /y /nopause");
+check("victory-bogdy with both editions: /y asks for one", r.code === 1 && r.out.includes("(NVIDIA)") && r.out.includes("v2.6.0"), r.out);
+r = run(v2, `"${join(nvidiaHome, "mods")}" /remove /y /nopause`);
+check("victory-bogdy for NVIDIA: /remove", r.code === 0 && !existsSync(join(nvidiaHome, "mods", "vicex.dll")), r.out);
+
+const suspectHome = join(local, "VIctorySuspect");
+const suspectExe = join(suspectHome, "versions", "v2.4.0", "victory-suspect.exe");
+put(suspectExe);
+r = run(v2, "suspect /y /nopause");
+check("VIctory Suspect: into its launcher's mods folder", r.code === 0 && core(join(suspectHome, "mods")) === "core 2.0.0" && r.out.includes("into VIctory Suspect:"), r.out);
+r = run(v1, `"${suspectExe}" /y /nopause`);
+check("VIctory Suspect by an engine version's exe: the same folder", r.code === 0 && core(join(suspectHome, "mods")) === "core 1.0.0" && !existsSync(join(dirname(suspectExe), "mods")), r.out);
+r = run(v2, `"${join(suspectHome, "mods")}" /y /nopause`);
+check("VIctory Suspect by its mods folder, as update.bat names it", r.code === 0 && core(join(suspectHome, "mods")) === "core 2.0.0", r.out);
+
+const coroqProgram = join(work, "coroq-program");
+const coroqHome = join(local, "Coroq");
+put(join(coroqProgram, "Coroq.exe"));
+put(join(coroqProgram, "native", "coroq-engine.exe"));
+r = run(v2, "coroq /y /nopause");
+check("CoroQ that isn't here isn't made up", r.code === 1 && !existsSync(coroqHome), r.out);
+r = run(v2, `"${join(coroqProgram, "Coroq.exe")}" /y /nopause`);
+check("CoroQ by Coroq.exe: into its mods folder, and says to switch it on", r.code === 0 && core(join(coroqHome, "mods")) === "core 2.0.0" && r.out.includes("switch vicex.dll on") && !existsSync(join(coroqProgram, "mods")), r.out);
+r = run(v1, `"${join(coroqProgram, "native", "coroq-engine.exe")}" /y /nopause`);
+check("CoroQ by its engine: the same folder", r.code === 0 && core(join(coroqHome, "mods")) === "core 1.0.0", r.out);
+r = run(v2, "/nopause", "8\nY\n");
+check("menu: 8 then Y installs into CoroQ", r.code === 0 && core(join(coroqHome, "mods")) === "core 2.0.0" && r.out.includes("[8] CoroQ") && r.out.includes("[7] VIctory Suspect"), r.out);
+r = run(v2, "coroq /remove /y /nopause");
+check("CoroQ: /remove", r.code === 0 && !existsSync(join(coroqHome, "mods", "vicex.dll")), r.out);
+r = run(v2, "coroq /restore /y /nopause");
+check("CoroQ: /restore", r.code === 0 && core(join(coroqHome, "mods")) === "core 2.0.0", r.out);
+
+const kelvaroqProgram = join(work, "kelvaroq-program");
+const kelvaroqHome = join(local, "Kelvaroq");
+put(join(kelvaroqProgram, "Kelvaroq.exe"));
+put(join(kelvaroqProgram, "native", "kelvaroq-engine.exe"));
+r = run(v2, "kelvaroq /y /nopause");
+check("Kelvaroq that isn't here isn't made up", r.code === 1 && !existsSync(kelvaroqHome), r.out);
+r = run(v2, `"${join(kelvaroqProgram, "Kelvaroq.exe")}" /y /nopause`);
+check("Kelvaroq by Kelvaroq.exe: into its mods folder, and says to switch it on", r.code === 0 && core(join(kelvaroqHome, "mods")) === "core 2.0.0" && r.out.includes("switch vicex.dll on") && r.out.includes("into Kelvaroq:") && !existsSync(join(kelvaroqProgram, "mods")), r.out);
+r = run(v1, `"${join(kelvaroqProgram, "native", "kelvaroq-engine.exe")}" /y /nopause`);
+check("Kelvaroq by its engine: the same folder, and CoroQ's isn't touched", r.code === 0 && core(join(kelvaroqHome, "mods")) === "core 1.0.0" && core(join(coroqHome, "mods")) === "core 2.0.0", r.out);
+r = run(v2, "/nopause", "9\nY\n");
+check("menu: 9 then Y installs into Kelvaroq", r.code === 0 && core(join(kelvaroqHome, "mods")) === "core 2.0.0" && r.out.includes("[9] Kelvaroq") && r.out.includes("[F] I'll show you the folder"), r.out);
+r = run(v2, "kelvaroq /remove /y /nopause");
+check("Kelvaroq: /remove", r.code === 0 && !existsSync(join(kelvaroqHome, "mods", "vicex.dll")), r.out);
+r = run(v2, "kelvaroq /restore /y /nopause");
+check("Kelvaroq: /restore", r.code === 0 && core(join(kelvaroqHome, "mods")) === "core 2.0.0", r.out);
+
+const mandy = join(work, "mandy-program", "Mandy");
+put(join(mandy, "leonida.exe"));
+put(join(mandy, "mandy-launcher.exe"));
+r = run(v2, "mandy /y /nopause");
+check("Mandy that isn't here isn't made up", r.code === 1 && !existsSync(join(mandy, "mods")), r.out);
+r = run(v2, `"${join(mandy, "leonida.exe")}" /y /nopause`);
+check("Mandy by leonida.exe: into the mods folder beside it", r.code === 0 && core(join(mandy, "mods")) === "core 2.0.0" && r.out.includes("into Mandy:") && !r.out.includes("One more step"), r.out);
+r = run(v1, `"${join(mandy, "mandy-launcher.exe")}" /y /nopause`);
+check("Mandy: it says which key opens the menu there", r.out.includes("press F9 to open"), r.out);
+check("Mandy by its launcher: the same folder", r.code === 0 && core(join(mandy, "mods")) === "core 1.0.0", r.out);
+r = run(v2, `"${join(mandy, "mods")}" /y /nopause`);
+check("Mandy by its mods folder, as update.bat names it", r.code === 0 && core(join(mandy, "mods")) === "core 2.0.0", r.out);
+r = run(v2, "/nopause", "M\nY\n");
+check("menu: M then Y installs into Mandy", r.code === 0 && core(join(mandy, "mods")) === "core 2.0.0" && r.out.includes("[M] Mandy") && r.out.includes("into Mandy:"), r.out);
+r = run(v2, "mandy /remove /y /nopause");
+check("Mandy: /remove", r.code === 0 && !existsSync(join(mandy, "mods", "vicex.dll")), r.out);
+r = run(v2, `"${mandy}" /restore /y /nopause`);
+check("Mandy: /restore", r.code === 0 && core(join(mandy, "mods")) === "core 2.0.0", r.out);
+// Only the mods folder above its program's: the one its launcher uses then.
+const mandyAbove = join(work, "mandy-above");
+put(join(mandyAbove, "program", "leonida.exe"));
+mkdirSync(join(mandyAbove, "mods"), { recursive: true });
+r = run(v1, `"${join(mandyAbove, "program")}" /y /nopause`);
+check("Mandy with only the mods folder above: into that one", r.code === 0 && core(join(mandyAbove, "mods")) === "core 1.0.0" && !existsSync(join(mandyAbove, "program", "mods")), r.out);
+r = run(v2, `"${join(mandyAbove, "mods")}" /y /nopause`);
+check("and that folder is known again when update.bat names it", r.code === 0 && core(join(mandyAbove, "mods")) === "core 2.0.0" && r.out.includes("into Mandy:"), r.out);
+r = run(v2, `"${join(mandyAbove, "mods")}" /remove /y /nopause`);
+// Found by looking, with nothing noted about it.
+const mandyFound = join(games, "Mandy");
+put(join(mandyFound, "leonida.exe"));
 r = run(v2, "/list");
-check("/list prints them all", ["tequila|", "darlinglucia|", "bogdy|"].every((b) => r.out.includes(b)), r.out);
+check("Mandy is found in the usual folders", r.out.includes(`mandy|${join(mandyFound, "mods")}|`), r.out);
+rmSync(mandyFound, { recursive: true, force: true });
+r = run(v2, "/list");
+check("/list prints them all", ["tequila|", "darlinglucia|", "bogdy|", "suspect|", "coroq|", "kelvaroq|", "mandy|"].every((b) => r.out.includes(b)), r.out);
 
 console.log("Asking");
 r = run(v1, "/nopause", "1\nY\n");
 check("menu: 1 then Y installs into larp", r.code === 0 && read(join(larp, "mods", "vicex", "vicex_core.dll")) === "core 1.0.0" && r.out.includes("[1] LarpCity or LarpMoreBetter") && r.out.includes("into LarpCity:"), r.out);
 check("menu: VODKA isn't offered", !r.out.includes("VODKA"), r.out);
 writeFileSync(join(larp, "lmb.toml"), "");
+// LarpMoreBetter 0.9: its setup makes larp.exe beside larp-launcher.exe, with no bin folder.
+{
+  const lmb9 = join(games, "LarpMoreBetter-0.9.1");
+  const put9 = (name) => { mkdirSync(dirname(join(lmb9, name)), { recursive: true }); writeFileSync(join(lmb9, name), "x"); };
+  const core9 = () => read(join(lmb9, "mods", "vicex", "vicex_core.dll"));
+  put9("larp-launcher.exe");
+  put9("tools\\larp-convert.exe");
+  r = run(v1, "/list");
+  check("LarpMoreBetter 0.9 is found without giving its folder", r.out.includes(`larp|${join(lmb9, "mods")}`), r.out);
+  r = run(v1, `"${join(lmb9, "larp-launcher.exe")}" /y /nopause`);
+  check("LarpMoreBetter 0.9 before its setup: mods beside the launcher", r.code === 0 && core9() === "core 1.0.0" && r.out.includes("into LarpMoreBetter:"), r.out);
+  put9("larp.exe"); put9("larp_runtime.dll"); put9("larp_hal.dll"); put9("larp-manifest.json");
+  r = run(v2, `"${join(lmb9, "larp.exe")}" /y /nopause`);
+  check("LarpMoreBetter 0.9 by its larp.exe: the same folder", r.code === 0 && core9() === "core 2.0.0" && !existsSync(join(games, "mods")), r.out);
+  r = run(v1, `"${join(lmb9, "mods")}" /y /nopause`);
+  check("and by its mods folder, as update.bat names it", r.code === 0 && core9() === "core 1.0.0", r.out);
+  r = run(v2, `"${lmb9}" /restore /y /nopause`);
+  check("and /restore", r.code === 0 && core9() === "core 2.0.0", r.out);
+  r = run(v2, `"${lmb9}" /remove /y /nopause`);
+  check("and /remove", r.code === 0 && !existsSync(join(lmb9, "mods", "vicex.dll")), r.out);
+  rmSync(lmb9, { recursive: true, force: true });
+  const alone = join(games, "alone");
+  mkdirSync(alone, { recursive: true });
+  writeFileSync(join(alone, "larp.exe"), "x");
+  r = run(v2, `"${alone}" /y /nopause`);
+  check("a larp.exe with nothing of LarpMoreBetter's beside it isn't taken", r.code === 1 && !existsSync(join(alone, "mods")), r.out);
+  rmSync(alone, { recursive: true, force: true });
+}
 // A build with only a program for one kind of processor, as larp-dilih's larp-v3.exe.
 const flavour = join(games, "dilih");
 mkdirSync(join(flavour, "bin"), { recursive: true });
@@ -223,10 +365,10 @@ r = run(v1, `"${flavour}" /remove /y /nopause`);
 rmSync(flavour, { recursive: true, force: true });
 r = run(v2, "/nopause", "1\nY\n");
 check("menu: 1 calls LarpMoreBetter by its name", r.code === 0 && r.out.includes("into LarpMoreBetter:"), r.out);
-r = run(v2, "/nopause", `7\n${join(vodka, "vodka.exe")}\nY\n`);
-check("menu: 7 and vodka.exe still installs there", r.code === 0 && read(join(vmods, "vicex", "vicex_core.dll")) === "core 2.0.0", r.out);
-r = run(v2, "/nopause", "7\n" + join(work, "nowhere") + "\n" + join(larp, "bin") + "\nY\n");
-check("menu: 7, a wrong folder, then larp's bin folder", r.code === 0 && r.out.includes("doesn't exist"), r.out);
+r = run(v2, "/nopause", `F\n${join(vodka, "vodka.exe")}\nY\n`);
+check("menu: F and vodka.exe still installs there", r.code === 0 && read(join(vmods, "vicex", "vicex_core.dll")) === "core 2.0.0", r.out);
+r = run(v2, "/nopause", "F\n" + join(work, "nowhere") + "\n" + join(larp, "bin") + "\nY\n");
+check("menu: F, a wrong folder, then larp's bin folder", r.code === 0 && r.out.includes("doesn't exist"), r.out);
 r = run(v2, "/nopause", "Q\n");
 check("menu: Q changes nothing", r.code === 0 && r.out.includes("Nothing was changed"), r.out);
 r = run(v2, "/y /nopause");
@@ -340,6 +482,19 @@ r = run(v2, "/nopause", "6\nY\n");
 check("menu: 6 finds vodka-continued where its setup puts it", r.code === 0 && r.out.includes("[6] vodka-continued") && r.out.includes("Found vodka-continued:") && read(join(setup, "mods", "vicex", "vicex_core.dll")) === "core 2.0.0", r.out);
 r = run(v2, "/list");
 check("/list prints it", r.out.includes(`vodka|${join(setup, "mods")}|2.0.0`), r.out);
+
+// A game in a folder nobody looks in: Windows remembers where it was started from.
+const far = join(work, "far", "away", "LarpMoreBetter");
+mkdirSync(join(far, "bin"), { recursive: true });
+writeFileSync(join(far, "bin", "larp.exe"), "x");
+writeFileSync(join(far, "lmb.toml"), "");
+const nowhere = { VICEX_TEST_SEARCH: join(work, "nothing-here"), VICEX_INSTALLER_HOME: join(work, "far-home") };
+mkdirSync(nowhere.VICEX_INSTALLER_HOME, { recursive: true });
+r = run(v2, "larp /y /nopause", "", "install.bat", nowhere);
+check("a game nobody can find is asked for", r.code === 1 && r.out.includes("Couldn't find LarpCity or LarpMoreBetter"), r.out);
+const started = [join(work, "gone", "bin", "larp.exe"), join(far, "bin", "larp.exe"), join(work, "notepad.exe")].join(";");
+r = run(v2, "/nopause", "1\nY\n", "install.bat", { ...nowhere, VICEX_TEST_STARTED: started });
+check("menu: 1 finds it by where it was started from", r.code === 0 && r.out.includes("into LarpMoreBetter:") && core(join(far, "mods")) === "core 2.0.0", r.out);
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

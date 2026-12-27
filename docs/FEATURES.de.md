@@ -1,4 +1,4 @@
-# ViceX-Funktionen (2.1.1)
+# ViceX-Funktionen (2.2.0)
 
 Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus dem Menü selbst erstellt von `tools/dev/vicex-features.cpp`: nicht von Hand bearbeiten. Welche Optionen auf welchem Host geprüft sind, steht in [docs/v2/08-compatibility.md](v2/08-compatibility.md).
 
@@ -12,6 +12,56 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Heilen und Panzerung** (Aktion): Stellt Gesundheit und Panzerung voll wieder her
 - **Säubern** (Aktion): Entfernt Blut, Schmutz und Wasser von deiner Figur
 - **Alles reparieren** (Aktion): Heilt dich, löscht deine Sterne, dreht dein Fahrzeug um und repariert es; K gibt ihm eine Taste
+
+### Bewegung
+
+- **Nie umfallen** (an/aus): Du bleibst stehen, wenn du getroffen oder umgestoßen wirst
+- **Unbegrenzte Ausdauer** (an/aus): Sprinten, schwimmen und fahren ohne Ermüdung
+- **Supersprung** (an/aus): Spring um ein Vielfaches höher
+- **Schnell laufen** (an/aus): Zu Fuß schneller laufen
+- **Schnell schwimmen** (an/aus): Schneller schwimmen
+- **Unbegrenzte Luft** (an/aus): Bleib so lange unter Wasser, wie du willst
+- **Flugmodus** (an/aus): Flieg in Blickrichtung, durch Wände. Springen steigt, Ducken sinkt, Sprinten ist schneller
+- **Sprunghöhe** (Auswahl): Wie hoch dich der Supersprung wirft
+- **Sprung nach vorn** (an/aus): Der Supersprung wirft dich so weit nach vorn wie nach oben, in Blickrichtung
+- **Explosive Landung** (an/aus): Die Landung eines Supersprungs löst unter dir eine Explosion aus, je höher desto größer
+- **Keine Schwerkraft** (an/aus): Du fällst nicht
+- **Keine Kollision** (an/aus): Du gehst durch Wände, Fahrzeuge und Boden: mit Flugmodus nutzen
+- **Luftsprung** (an/aus): Spring in der Luft erneut, um höher zu kommen
+- **Größe** (Auswahl): Wie groß du bist, von winzig bis riesig
+- **Haltung** (Auswahl): Wie du stehst; Auswählen übernimmt sie
+- **Laufgeschwindigkeit** (Auswahl): Wie schnell du zu Fuß bist
+- **In die Luft schleudern** (Aktion): Wirft dich hoch und nach vorn
+- **Drinnen rennen** (an/aus): Deine Figur rennt in Gebäuden, in denen das Spiel dich gehen lässt
+
+### Verteidigung
+
+- **Unsichtbar** (an/aus): Deine Figur ist nicht zu sehen
+- **Kugelsicher** (an/aus): Kugeln verletzen dich nicht
+- **Feuerfest** (an/aus): Feuer verletzt dich nicht
+- **Explosionssicher** (an/aus): Explosionen verletzen dich nicht
+- **Kein Sturz- oder Unfallschaden** (an/aus): Stürze und Unfälle verletzen dich nicht
+- **Nahkampfsicher** (an/aus): Schläge und Nahkampfwaffen verletzen dich nicht
+- **Schnelle Regeneration** (an/aus): Deine Gesundheit füllt sich kurz nach einer Verletzung von selbst auf
+- **Werte voll halten** (an/aus): Deine Werte werden zweimal pro Sekunde aufgefüllt
+- **Max. Gesundheit** (Auswahl): Die höchste Gesundheit, auf die du geheilt wirst; Auswählen wendet an
+- **Unbegrenzte Spezialfähigkeit** (an/aus): Deine Spezialfähigkeit bleibt geladen
+- **Zurück zum Sterbeort** (an/aus): Stirbst du außerhalb einer Mission, kommst du zurück an die Stelle, sobald du wieder stehst
+- **Explosiver Nahkampf** (an/aus): Schläge und Tritte explodieren beim Treffer
+- **Deckkraft** (Auswahl): Wie durchsichtig du bist
+- **Dich einfrieren** (an/aus): Du kannst dich nicht vom Fleck bewegen
+- **Alle Werte auffüllen** (Aktion): Alle Werte des Spiels (Gesundheit, Panzerung usw.) wieder voll
+- **Spezialfähigkeit nutzen** (Aktion): Startet jetzt deine Spezialfähigkeit
+- **Fokus auffüllen** (Aktion): Füllt jetzt die Fokusanzeige (Zeitlupe beim Zielen)
+
+### Geld
+
+- **Geld hinzufügen** (Auswahl): Wähl einen Betrag und dann Auswählen, um ihn hinzuzufügen
+- **Geld auf die Bank einzahlen** (Auswahl): Pick an amount, then Select bis add it bis the bank account
+- **Bargeld festlegen** (Aktion): Gib einen Betrag ein: dein Bargeld steigt bis dahin (das Spiel hält höchstens 20.000 $)
+- **Bankguthaben festlegen** (Aktion): Gib einen Betrag ein: dein Konto steigt per Einzahlung bis dahin
+- **Bargeld sperren** (an/aus): Das Bargeld in deiner Geldbörse bleibt wie jetzt: Ausgegebenes kommt zurück
+- **Bankguthaben sperren** (an/aus): Dein Kontostand bleibt: Ausgegebenes wird per Einzahlung zurückgezahlt
 
 ### Körper und Kleidung
 
@@ -38,15 +88,6 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Aussehen übernehmen** (Aktion): Du ziehst an, was die gewählte (oder anvisierte) Person trägt, sofern es deinem Körper passt
 - **Dieses Outfit benennen** (Aktion): Gibt dem Outfit im oben gewählten Platz einen Namen; leer entfernt ihn
 
-### Kriminalprofil
-
-- **Stufe** (Auswahl): Die Stufe deiner Figur, wie das Profil des Spiels sie zeigt; Auswählen setzt sie (sichere zuerst deinen Spielstand)
-- **Stufe halten** (an/aus): Deine Stufe bleibt, wie sie ist oder wie du sie wählst, egal was du tust
-- **Profil anzeigen** (an/aus): Deine Stufe und Verbrechensstatistiken auf dem Bildschirm, aus dem Spiel gelesen
-- **Strafregister löschen** (Aktion): Jede Verbrechensstatistik auf 0 (sichere zuerst deinen Spielstand)
-- **Strafregister einfrieren** (an/aus): Deine Verbrechensstatistik bleibt, wie sie ist, egal was du tust
-- **Änderungen rückgängig** (Aktion): Deine Stufe und alle Verbrechensstatistiken wie von ViceX zuerst gelesen, keine eingefroren
-
 ### Animationen
 
 - **Wer es macht** (Auswahl): Du, die gewählte (oder anvisierte) Person oder alle zu Fuß in deiner Nähe
@@ -59,6 +100,11 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Animation nach Name** (Aktion): Gib den Namen eines Szenarios des Spiels ein (etwa STAND_SMOKE)
 - **Animation beenden** (Aktion): Du steuerst deine Figur wieder (Weggehen beendet es auch)
 
+### Gegenstände
+
+- **Art des Gegenstands** (Auswahl): Welche Gegenstände die Liste darunter zeigt, aus dem Katalog des Spiels
+- **Gegenstand** (Auswahl): Alle Gegenstände dieser Art mit ihrem Namen im Spiel; Auswählen gibt dir einen
+
 ### Training
 
 - **Jasons Kraft** (Auswahl): Auswählen setzt es in der Story, wie das Training im Spiel; der Körper ändert sich nach Speichern und Laden
@@ -69,60 +115,14 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Lucias Konzentration** (Auswahl): Auswählen setzt es in der Story, wie das Training im Spiel; der Körper ändert sich nach Speichern und Laden
 - **Stufen lesen** (Aktion): Markiert in den Zeilen oben die jetzige Stufe
 
-### Gegenstände
+### Kriminalprofil
 
-- **Art des Gegenstands** (Auswahl): Welche Gegenstände die Liste darunter zeigt, aus dem Katalog des Spiels
-- **Gegenstand** (Auswahl): Alle Gegenstände dieser Art mit ihrem Namen im Spiel; Auswählen gibt dir einen
-
-### Bewegung
-
-- **Nie umfallen** (an/aus): Du bleibst stehen, wenn du getroffen oder umgestoßen wirst
-- **Unbegrenzte Ausdauer** (an/aus): Sprinten, schwimmen und fahren ohne Ermüdung
-- **Supersprung** (an/aus): Spring um ein Vielfaches höher
-- **Schnell laufen** (an/aus): Zu Fuß schneller laufen
-- **Schnell schwimmen** (an/aus): Schneller schwimmen
-- **Unbegrenzte Luft** (an/aus): Bleib so lange unter Wasser, wie du willst
-- **Flugmodus** (an/aus): Flieg in Blickrichtung, durch Wände. Springen steigt, Ducken sinkt, Sprinten ist schneller
-- **Sprunghöhe** (Auswahl): Wie hoch dich der Supersprung wirft
-- **Sprung nach vorn** (an/aus): Der Supersprung wirft dich so weit nach vorn wie nach oben, in Blickrichtung
-- **Explosive Landung** (an/aus): Die Landung eines Supersprungs löst unter dir eine Explosion aus, je höher desto größer
-- **Keine Schwerkraft** (an/aus): Du fällst nicht
-- **Keine Kollision** (an/aus): Du gehst durch Wände, Fahrzeuge und Boden: mit Flugmodus nutzen
-- **Luftsprung** (an/aus): Spring in der Luft erneut, um höher zu kommen
-- **Größe** (Auswahl): Wie groß du bist, von winzig bis riesig
-- **Haltung** (Auswahl): Wie du stehst; Auswählen übernimmt sie
-- **Laufgeschwindigkeit** (Auswahl): Wie schnell du zu Fuß bist
-- **In die Luft schleudern** (Aktion): Wirft dich hoch und nach vorn
-- **Drinnen rennen** (an/aus): Deine Figur rennt in Gebäuden, in denen das Spiel dich gehen lässt
-
-### Verteidigung
-
-- **Unsichtbar** (an/aus): Deine Figur ist nicht zu sehen
-- **Explosiver Nahkampf** (an/aus): Schläge und Tritte explodieren beim Treffer
-- **Kugelsicher** (an/aus): Kugeln verletzen dich nicht
-- **Feuerfest** (an/aus): Feuer verletzt dich nicht
-- **Explosionssicher** (an/aus): Explosionen verletzen dich nicht
-- **Kein Sturz- oder Unfallschaden** (an/aus): Stürze und Unfälle verletzen dich nicht
-- **Nahkampfsicher** (an/aus): Schläge und Nahkampfwaffen verletzen dich nicht
-- **Schnelle Regeneration** (an/aus): Deine Gesundheit füllt sich kurz nach einer Verletzung von selbst auf
-- **Max. Gesundheit** (Auswahl): Die höchste Gesundheit, auf die du geheilt wirst; Auswählen wendet an
-- **Alle Werte auffüllen** (Aktion): Alle Werte des Spiels (Gesundheit, Panzerung usw.) wieder voll
-- **Werte voll halten** (an/aus): Deine Werte werden zweimal pro Sekunde aufgefüllt
-- **Unbegrenzte Spezialfähigkeit** (an/aus): Deine Spezialfähigkeit bleibt geladen
-- **Spezialfähigkeit nutzen** (Aktion): Startet jetzt deine Spezialfähigkeit
-- **Fokus auffüllen** (Aktion): Füllt jetzt die Fokusanzeige (Zeitlupe beim Zielen)
-- **Dich einfrieren** (an/aus): Du kannst dich nicht vom Fleck bewegen
-- **Deckkraft** (Auswahl): Wie durchsichtig du bist
-- **Zurück zum Sterbeort** (an/aus): Stirbst du außerhalb einer Mission, kommst du zurück an die Stelle, sobald du wieder stehst
-
-### Geld
-
-- **Geld hinzufügen** (Auswahl): Wähl einen Betrag und dann Auswählen, um ihn hinzuzufügen
-- **Geld auf die Bank einzahlen** (Auswahl): Pick an amount, then Select bis add it bis the bank account
-- **Bargeld festlegen** (Aktion): Gib einen Betrag ein: dein Bargeld steigt bis dahin (das Spiel hält höchstens 20.000 $)
-- **Bankguthaben sperren** (an/aus): Dein Kontostand bleibt: Ausgegebenes wird per Einzahlung zurückgezahlt
-- **Bankguthaben festlegen** (Aktion): Gib einen Betrag ein: dein Konto steigt per Einzahlung bis dahin
-- **Bargeld sperren** (an/aus): Das Bargeld in deiner Geldbörse bleibt wie jetzt: Ausgegebenes kommt zurück
+- **Stufe** (Auswahl): Die Stufe deiner Figur, wie das Profil des Spiels sie zeigt; Auswählen setzt sie (sichere zuerst deinen Spielstand)
+- **Stufe halten** (an/aus): Deine Stufe bleibt, wie sie ist oder wie du sie wählst, egal was du tust
+- **Profil anzeigen** (an/aus): Deine Stufe und Verbrechensstatistiken auf dem Bildschirm, aus dem Spiel gelesen
+- **Strafregister löschen** (Aktion): Jede Verbrechensstatistik auf 0 (sichere zuerst deinen Spielstand)
+- **Strafregister einfrieren** (an/aus): Deine Verbrechensstatistik bleibt, wie sie ist, egal was du tust
+- **Änderungen rückgängig** (Aktion): Deine Stufe und alle Verbrechensstatistiken wie von ViceX zuerst gelesen, keine eingefroren
 
 ## Fahrzeuge
 
@@ -132,17 +132,15 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Ohne Schlüssel** (Aktion): Entriegelt das Fahrzeug und schaltet die Wegfahrsperre aus: es startet ohne geklonten Schlüssel
 - **Unbegrenztes Nitro** (an/aus): Das Fahrzeug behält volles Nitro (Autos mit Nitro)
 
-### Radio
+### Fahrzeug spawnen
 
-- **Nächster Song** (Aktion): Springt zum nächsten Song im Radio, das du hörst
-- **Radio ausschalten** (Aktion): Schaltet dein Radio aus
-- **Radio einschalten** (Aktion): Schaltet dein Radio wieder ein
-
-### Teile
-
-- **Teileart** (Auswahl): Die Plätze für Teile an deinem Fahrzeug; Auswählen liest sie
-- **Teil** (Auswahl): Alle Teile, die dort passen, mit ihrem Namen im Spiel; Auswählen baut es ein
-- **Teil abnehmen** (Aktion): Das dort eingebaute Teil kommt ab
+- **Mit maximaler Leistung spawnen** (an/aus): Neue Fahrzeuge haben die besten Upgrades
+- **Drinnen spawnen** (an/aus): Setzt dich ans Steuer jedes gespawnten Fahrzeugs (aus: es steht vor dir)
+- **Zufälliges Fahrzeug** (Aktion): Irgendein Modell aus den Listen unten
+- **Nach Namen erzeugen** (Aktion): Gib den Modellnamen eines Fahrzeugs ein (wie in vehicles.txt) oder seinen Schlüssel als 0x..., um es zu erzeugen
+- **Höchstzahl erzeugter Fahrzeuge** (Auswahl): Bei mehr verschwinden die zuerst erzeugten (nie das, in dem du sitzt)
+- **Vorheriges entfernen** (an/aus): Ein neues Fahrzeug entfernt das vorherige (außer du sitzt darin)
+- **Alle erzeugten löschen** (Aktion): Jedes Fahrzeug, das ViceX in dieser Sitzung erzeugt hat, verschwindet (nicht deins)
 
 ### Gespeicherte Fahrzeuge
 
@@ -152,15 +150,20 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Diesen Platz leeren** (Aktion): Vergisst das Fahrzeug auf dem oben gewählten Platz
 - **Dieses Fahrzeug benennen** (Aktion): Gibt dem Fahrzeug im oben gewählten Platz einen Namen; leer entfernt ihn
 
-### Fahrzeug spawnen
+### Anpassen
 
-- **Mit maximaler Leistung spawnen** (an/aus): Neue Fahrzeuge haben die besten Upgrades
-- **Drinnen spawnen** (an/aus): Setzt dich ans Steuer jedes gespawnten Fahrzeugs (aus: es steht vor dir)
-- **Zufälliges Fahrzeug** (Aktion): Irgendein Modell aus den Listen unten
-- **Alle erzeugten löschen** (Aktion): Jedes Fahrzeug, das ViceX in dieser Sitzung erzeugt hat, verschwindet (nicht deins)
-- **Vorheriges entfernen** (an/aus): Ein neues Fahrzeug entfernt das vorherige (außer du sitzt darin)
-- **Nach Namen erzeugen** (Aktion): Gib den Modellnamen eines Fahrzeugs ein (wie in vehicles.txt) oder seinen Schlüssel als 0x..., um es zu erzeugen
-- **Höchstzahl erzeugter Fahrzeuge** (Auswahl): Bei mehr verschwinden die zuerst erzeugten (nie das, in dem du sitzt)
+- **Lackierung** (Auswahl): Links und rechts lackieren dein Fahrzeug sofort um
+- **Neonlichter** (Auswahl): Links und rechts ändern sofort die Unterbodenbeleuchtung
+- **Kennzeichen** (Auswahl): Links und rechts ändern sofort den Kennzeichentext
+- **Regenbogenlack** (an/aus): Dein Fahrzeug wechselt durch alle Farben
+- **Polizeisirene** (Auswahl): Eine Polizeisirene, Licht und Ton, am Fahrzeug, in dem du sitzt: die Hupe schaltet sie
+- **Immer sauber** (an/aus): Das Fahrzeug, in dem du sitzt, bleibt sauber
+- **Verdrecken** (Aktion): Bedeckt das Fahrzeug, in dem du sitzt, mit Dreck
+- **Licht** (Auswahl): Das Licht deines Fahrzeugs; Auswählen wendet an
+- **Türen** (Auswahl): Öffnet oder schließt die Türen; Auswählen wendet an
+- **Blinker** (Auswahl): Die Blinker deines Fahrzeugs; Auswählen wendet an
+- **Lackierung** (Auswahl): Das Lackdesign deines Fahrzeugs, wenn es welche hat; Auswählen wendet es an
+- **Extras** (Auswahl): Die Extras deines Fahrzeugs (Dach, Bügel, Spoiler...); Auswählen schaltet eines oder alle um
 
 ### Leistung
 
@@ -177,29 +180,6 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Bremskraft** (Auswahl): Wie stark dein Fahrzeug bremst, solange du die Bremse hältst
 - **Beschleunigungstimer** (an/aus): Auf dem Bildschirm: 0-100, 0-200, 400 m, Höchsttempo und Bremsweg aus 100, bei jedem Start aus dem Stand
 - **Sprungmesser** (an/aus): Flugzeit, Weite und Höhe jedes Sprungs, bei der Landung
-
-### Kraftstoff & Motor
-
-- **Tanken** (Aktion): Füllt alle Tanks des Fahrzeugs
-- **Unendlich Sprit** (an/aus): Dem Fahrzeug geht nie der Sprit aus
-- **Motor** (Auswahl): Startet oder stoppt den Motor; Auswählen wendet an
-- **Sofort stoppen** (Aktion): Dein Fahrzeug hält sofort an
-- **Motor laufen lassen** (an/aus): Der Motor läuft weiter, wenn du aussteigst
-
-### Anpassen
-
-- **Lackierung** (Auswahl): Links und rechts lackieren dein Fahrzeug sofort um
-- **Neonlichter** (Auswahl): Links und rechts ändern sofort die Unterbodenbeleuchtung
-- **Kennzeichen** (Auswahl): Links und rechts ändern sofort den Kennzeichentext
-- **Regenbogenlack** (an/aus): Dein Fahrzeug wechselt durch alle Farben
-- **Polizeisirene** (Auswahl): Eine Polizeisirene, Licht und Ton, am Fahrzeug, in dem du sitzt: die Hupe schaltet sie
-- **Immer sauber** (an/aus): Das Fahrzeug, in dem du sitzt, bleibt sauber
-- **Verdrecken** (Aktion): Bedeckt das Fahrzeug, in dem du sitzt, mit Dreck
-- **Licht** (Auswahl): Das Licht deines Fahrzeugs; Auswählen wendet an
-- **Türen** (Auswahl): Öffnet oder schließt die Türen; Auswählen wendet an
-- **Blinker** (Auswahl): Die Blinker deines Fahrzeugs; Auswählen wendet an
-- **Lackierung** (Auswahl): Das Lackdesign deines Fahrzeugs, wenn es welche hat; Auswählen wendet es an
-- **Extras** (Auswahl): Die Extras deines Fahrzeugs (Dach, Bügel, Spoiler...); Auswählen schaltet eines oder alle um
 
 ### Sicherheit & Assistenz
 
@@ -228,30 +208,56 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Zuletzt erzeugtes löschen** (Aktion): Entfernt das zuletzt erzeugte Fahrzeug, wo immer es ist
 - **Letztes Fahrzeug sprengen** (Aktion): Sprengt dein letztes Fahrzeug (mit dir, falls du drin sitzt)
 
+### Kraftstoff & Motor
+
+- **Tanken** (Aktion): Füllt alle Tanks des Fahrzeugs
+- **Sofort stoppen** (Aktion): Dein Fahrzeug hält sofort an
+- **Unendlich Sprit** (an/aus): Dem Fahrzeug geht nie der Sprit aus
+- **Motor laufen lassen** (an/aus): Der Motor läuft weiter, wenn du aussteigst
+- **Motor** (Auswahl): Startet oder stoppt den Motor; Auswählen wendet an
+
+### Teile
+
+- **Teileart** (Auswahl): Die Plätze für Teile an deinem Fahrzeug; Auswählen liest sie
+- **Teil** (Auswahl): Alle Teile, die dort passen, mit ihrem Namen im Spiel; Auswählen baut es ein
+- **Teil abnehmen** (Aktion): Das dort eingebaute Teil kommt ab
+
+### Radio
+
+- **Nächster Song** (Aktion): Springt zum nächsten Song im Radio, das du hörst
+- **Radio ausschalten** (Aktion): Schaltet dein Radio aus
+- **Radio einschalten** (Aktion): Schaltet dein Radio wieder ein
+
 ## Waffen
 
 - **Alle Waffen geben** (Aktion): Füllt jeden freien Platz am Körper (2 Langwaffen, 2 Handwaffen, eine Nahkampfwaffe, eine Wurfwaffe) mit viel Munition
-- **Alle Waffen entfernen** (Aktion): Nimmt dir alle Waffen weg
-- **Aktuelle Waffe fallen lassen** (Aktion): Lässt die Waffe in deinen Händen fallen
 - **Waffe nach Namen** (Auswahl): Alle Waffen des Spiels mit Namen; Auswählen gibt dir eine, wenn du Platz dafür hast
 - **Ausrüstungsplatz** (Auswahl): Die fünf Plätze für deine Waffen: Die zwei Optionen darunter gelten für den gewählten
 - **Ausrüstung geben** (Aktion): Die Waffen vom oben gewählten Platz, mit ihren Teilen, statt deiner jetzigen
 - **Ausrüstung speichern** (Aktion): Behält deine Waffen, mit ihren Teilen, am oben gewählten Platz
 - **Diese Ausrüstung benennen** (Aktion): Gibt den Waffen im oben gewählten Platz einen Namen; leer entfernt ihn
+- **Aktuelle Waffe fallen lassen** (Aktion): Lässt die Waffe in deinen Händen fallen
+- **Alle Waffen entfernen** (Aktion): Nimmt dir alle Waffen weg
 
 ### Munition
 
 - **Unendlich Munition** (an/aus): Dein Magazin wird nie leer, du lädst nie nach
+- **Kein Nachladen** (an/aus): Dein Magazin wird nie leer, du lädst nie nach
 - **Explosive Munition** (an/aus): Kugeln explodieren beim Einschlag
+- **Explosionstyp** (Auswahl): Die Explosion der explosiven Munition
 - **Brandmunition** (an/aus): Kugeln setzen Getroffenes in Brand
-- **Volle Munition** (Aktion): So viel Munition jeder Art, wie du tragen kannst
-- **Aktuelle Waffe auffüllen** (Aktion): Füllt die Waffe in deinen Händen
+- **Feuertyp** (Auswahl): Das Feuer der Brandmunition
 - **Keine Streuung** (an/aus): Die Kugeln treffen, wohin du zielst, und der Kreis wächst beim Feuern nicht
 - **Kein Rückstoß** (an/aus): Deine Waffe zieht beim Feuern nicht hoch
+- **Volle Munition** (Aktion): So viel Munition jeder Art, wie du tragen kannst
+- **Aktuelle Waffe auffüllen** (Aktion): Füllt die Waffe in deinen Händen
 - **Alle Munition entfernen** (Aktion): Jede getragene Waffe: leeres Magazin und keine Patronen (Auffüllen gibt sie zurück)
-- **Kein Nachladen** (an/aus): Dein Magazin wird nie leer, du lädst nie nach
-- **Explosionstyp** (Auswahl): Die Explosion der explosiven Munition
-- **Feuertyp** (Auswahl): Das Feuer der Brandmunition
+
+### Schaden
+
+- **One-Hit-Kill** (an/aus): Deine Waffen und Fäuste machen viel mehr Schaden
+- **Teleport-Waffe** (an/aus): Schieß irgendwohin, um dorthin zu reisen
+- **Schadensmultiplikator** (Auswahl): Wie viel mehr Schaden du machst (One-Hit-Kill geht darüber hinaus)
 
 ### Zielen
 
@@ -263,19 +269,71 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Öffnung pro Schuss** (Auswahl): Wie stark jeder Schuss das Fadenkreuz öffnet, verglichen mit der Waffe selbst
 - **Fadenkreuz-Erholung** (Auswahl): Wie schnell sich das Fadenkreuz wieder schließt, verglichen mit der Waffe selbst
 
-### Schaden
-
-- **One-Hit-Kill** (an/aus): Deine Waffen und Fäuste machen viel mehr Schaden
-- **Teleport-Waffe** (an/aus): Schieß irgendwohin, um dorthin zu reisen
-- **Schadensmultiplikator** (Auswahl): Wie viel mehr Schaden du machst (One-Hit-Kill geht darüber hinaus)
-
 ## Welt
 
 - **Uhrzeit** (Auswahl): Links und rechts ändern sofort die Uhrzeit
 - **Wetter** (Auswahl): Links und rechts ändern sofort das Wetter
 - **Zeit einfrieren** (an/aus): Hält die Uhr zur aktuellen Stunde an
 - **Tier spawnen** (Auswahl): Wähl ein Tier, dann Auswählen, um es in der Nähe zu spawnen
+
+### Wetter & Himmel
+
+- **Stromausfall** (an/aus): Schaltet die Lichter in der Ferne aus
+- **Stimmung** (Auswahl): Wetter und Tageszeit für eine Stimmung. Auswählen wendet an
+- **Regen** (Auswahl): Wie stark es regnet; Auswählen wendet an
+- **Schnee** (Auswahl): Weiße Flocken (der Hagel des Spiels) bei Regenhimmel und die Schneehöhe am Boden; Aus gibt das Wetter zurück. Auswählen wendet es an
+- **Wind** (Auswahl): Wie stark der Wind weht; Auswählen wendet an
+- **Blitz** (Aktion): Ein Blitz, jetzt
+- **Wellen** (Auswahl): Wie rau die See ist; Auswählen wendet an
+
+### Zeit & Physik
+
+- **Spieltempo** (Auswahl): Zeitlupe für das ganze Spiel
+- **Langsam bei offenem Menü** (an/aus): Das Spiel läuft zehnmal langsamer, während du das Menü benutzt
+- **Schwerkraft** (Auswahl): Weniger Schwerkraft für dich und alles um dich herum
+- **Tageszeit** (Auswahl): Stellt die Uhr; Auswählen wendet an
+- **Uhrgeschwindigkeit** (Auswahl): Wie schnell die Uhr des Spiels läuft
+- **Meeresspiegel** (Auswahl): Flutet die Stadt oder legt das Meer trocken; Auswählen wendet es an
+
+### Verkehr & Bevölkerung
+
+- **Kein Verkehr** (an/aus): Hält Autos von den Straßen um dich fern
+- **Keine Fußgänger** (an/aus): Hält Leute von den Straßen um dich fern
+- **Geisterstadt** (an/aus): Kein Verkehr, keine Leute, und die Gegend wird alle paar Sekunden geräumt
+- **Verkehrsdichte** (Auswahl): Wie viele Autos herumfahren
+- **Fußgängerdichte** (Auswahl): Wie viele Leute herumlaufen
+- **Keine Züge** (an/aus): Es fahren keine Züge
+- **Keine Boote** (an/aus): Es fahren keine Boote
+- **Krawallmodus** (an/aus): Leute auf der Straße bekämpfen sich, manche bewaffnet
 - **Aufruhr auch gegen dich** (an/aus): Bei eingeschaltetem Aufruhr sind auch alle gegen dich
+- **Gebiet frei halten** (an/aus): Leute und Autos um dich herum werden alle paar Sekunden entfernt (nicht du und deine)
+- **Gegend räumen** (Aktion): Entfernt einmal Leute und Autos in der Nähe (nicht dich und die Deinen, nicht die einer Mission)
+- **Feuer löschen** (Aktion): Jedes Feuer im Umkreis von 150 m geht aus
+
+### Polizei
+
+- **Kopfgeld und Druck löschen** (Aktion): Deine Sterne, dein Kopfgeld und das Interesse der Polizei verschwinden
+
+#### Fahndung
+
+- **Max. Fahndungsstufe** (Auswahl): Die meisten Sterne, die du bekommen kannst; Auswählen wendet an
+- **Fahndung einfrieren** (an/aus): Deine Sterne bleiben, wie sie sind
+- **Fahndung löschen** (Aktion): Deine Sterne verschwinden, einmal
+- **Fahndung löschen** (Aktion): Die roten Sterne, die die Polizei nach den Fahndungssternen behält: sofort „Fahndung beendet“
+- **Erkennung löschen** (Aktion): Die Symbole unter der Fahndung: die Polizei vergisst, was sie dich tragen und fahren sah
+- **Sechs-Sterne-Fahndung** (Aktion): Sechs Sterne, mehr als die üblichen fünf
+- **Nie verhaftet** (an/aus): Eine Festnahme wird sofort rückgängig gemacht
+- **Fahndungsschwierigkeit** (Auswahl): Wie hart die Polizei dich jagt; Auswählen wendet an
+
+#### Verhalten
+
+- **Polizei ignoriert dich** (an/aus): Die Polizei reagiert nicht auf dein Tun
+- **Keine Zeugen** (an/aus): Leute um dich herum melden deine Verbrechen nicht
+- **Keine Zufallspolizei** (an/aus): Keine Polizeistreifen um dich herum
+- **Keine Polizei geschickt** (an/aus): Wenn du gesucht wirst, wird keine Polizei nach dir geschickt
+- **Haltung der Polizei** (Auswahl): Wie die Polizei zu dir steht; Auswählen wendet an
+- **Haltung der Gangs** (Auswahl): Wie Kriminelle zu dir stehen; Auswählen wendet an
+- **Haltung des Militärs** (Auswahl): Wie das Militär zu dir steht; Auswählen wendet an
 
 ### NPCs
 
@@ -319,31 +377,6 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Kraftfeldstärke** (Auswahl): Wie stark das Kraftfeld stößt
 - **Kraftfeldradius** (Auswahl): Wie weit das Kraftfeld reicht
 
-### Polizei
-
-- **Kopfgeld und Druck löschen** (Aktion): Deine Sterne, dein Kopfgeld und das Interesse der Polizei verschwinden
-
-#### Fahndung
-
-- **Max. Fahndungsstufe** (Auswahl): Die meisten Sterne, die du bekommen kannst; Auswählen wendet an
-- **Fahndung einfrieren** (an/aus): Deine Sterne bleiben, wie sie sind
-- **Fahndung löschen** (Aktion): Deine Sterne verschwinden, einmal
-- **Fahndung löschen** (Aktion): Die roten Sterne, die die Polizei nach den Fahndungssternen behält: sofort „Fahndung beendet“
-- **Erkennung löschen** (Aktion): Die Symbole unter der Fahndung: die Polizei vergisst, was sie dich tragen und fahren sah
-- **Sechs-Sterne-Fahndung** (Aktion): Sechs Sterne, mehr als die üblichen fünf
-- **Nie verhaftet** (an/aus): Eine Festnahme wird sofort rückgängig gemacht
-- **Fahndungsschwierigkeit** (Auswahl): Wie hart die Polizei dich jagt; Auswählen wendet an
-
-#### Verhalten
-
-- **Polizei ignoriert dich** (an/aus): Die Polizei reagiert nicht auf dein Tun
-- **Keine Zeugen** (an/aus): Leute um dich herum melden deine Verbrechen nicht
-- **Keine Zufallspolizei** (an/aus): Keine Polizeistreifen um dich herum
-- **Keine Polizei geschickt** (an/aus): Wenn du gesucht wirst, wird keine Polizei nach dir geschickt
-- **Haltung der Polizei** (Auswahl): Wie die Polizei zu dir steht; Auswählen wendet an
-- **Haltung der Gangs** (Auswahl): Wie Kriminelle zu dir stehen; Auswählen wendet an
-- **Haltung des Militärs** (Auswahl): Wie das Militär zu dir steht; Auswählen wendet an
-
 ### Sandbox
 
 - **Telekinese** (an/aus): Ziele auf eine Person oder ein Fahrzeug, um es anzuheben und zu tragen; ein Schuss wirft es
@@ -382,16 +415,6 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Schritt** (Auswahl): Wie weit Hoch, Runter, Weg, Näher, Links und Rechts das Objekt jedes Mal bewegen
 - **Drehschritt** (Auswahl): Wie weit Nach links und Nach rechts drehen es jedes Mal drehen
 
-### Challenges
-
-- **Chaosmodus** (an/aus): Ab und zu eine Überraschung, mit Countdown auf dem Bildschirm. Wird nicht gespeichert
-- **Wie oft** (Auswahl): Die Zeit zwischen zwei Überraschungen
-- **Wie wild** (Auswahl): Welche Überraschungen kommen können: alle oder nur solche, die dich nicht verletzen
-- **Jetzt eine Überraschung** (Aktion): Sofort eine der Überraschungen des Chaosmodus, ob er an ist oder nicht
-- **Überlebe die Polizei** (Aktion): Fünf Sterne und eine Uhr, bis du sie loswirst oder stirbst. Nochmal wählen zum Stoppen
-- **Deine Rekorde** (Aktion): Deine besten Zeiten und Sprünge, zehn Sekunden auf dem Bildschirm
-- **Rekorde löschen** (Aktion): Löscht alle Rekorde; zweimal innerhalb von 3 s wählen
-
 ### Szenen
 
 - **Szenenplatz** (Auswahl): Die zehn Plätze für Szenen: Die Optionen darunter gelten für den gewählten
@@ -401,38 +424,15 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Diese Szene benennen** (Aktion): Gib einen Namen für den gewählten Platz ein
 - **Deine aufgestellten Objekte löschen** (Aktion): Jedes Objekt, das ViceX seit dem Spielstart erschaffen hat, verschwindet; gespeicherte Szenen bleiben
 
-### Wetter & Himmel
+### Challenges
 
-- **Stromausfall** (an/aus): Schaltet die Lichter in der Ferne aus
-- **Stimmung** (Auswahl): Wetter und Tageszeit für eine Stimmung. Auswählen wendet an
-- **Regen** (Auswahl): Wie stark es regnet; Auswählen wendet an
-- **Schnee** (Auswahl): Weiße Flocken (der Hagel des Spiels) bei Regenhimmel und die Schneehöhe am Boden; Aus gibt das Wetter zurück. Auswählen wendet es an
-- **Wind** (Auswahl): Wie stark der Wind weht; Auswählen wendet an
-- **Blitz** (Aktion): Ein Blitz, jetzt
-- **Wellen** (Auswahl): Wie rau die See ist; Auswählen wendet an
-
-### Verkehr & Bevölkerung
-
-- **Kein Verkehr** (an/aus): Hält Autos von den Straßen um dich fern
-- **Keine Fußgänger** (an/aus): Hält Leute von den Straßen um dich fern
-- **Krawallmodus** (an/aus): Leute auf der Straße bekämpfen sich, manche bewaffnet
-- **Gegend räumen** (Aktion): Entfernt einmal Leute und Autos in der Nähe (nicht dich und die Deinen, nicht die einer Mission)
-- **Verkehrsdichte** (Auswahl): Wie viele Autos herumfahren
-- **Fußgängerdichte** (Auswahl): Wie viele Leute herumlaufen
-- **Geisterstadt** (an/aus): Kein Verkehr, keine Leute, und die Gegend wird alle paar Sekunden geräumt
-- **Gebiet frei halten** (an/aus): Leute und Autos um dich herum werden alle paar Sekunden entfernt (nicht du und deine)
-- **Keine Züge** (an/aus): Es fahren keine Züge
-- **Keine Boote** (an/aus): Es fahren keine Boote
-- **Feuer löschen** (Aktion): Jedes Feuer im Umkreis von 150 m geht aus
-
-### Zeit & Physik
-
-- **Spieltempo** (Auswahl): Zeitlupe für das ganze Spiel
-- **Langsam bei offenem Menü** (an/aus): Das Spiel läuft zehnmal langsamer, während du das Menü benutzt
-- **Schwerkraft** (Auswahl): Weniger Schwerkraft für dich und alles um dich herum
-- **Tageszeit** (Auswahl): Stellt die Uhr; Auswählen wendet an
-- **Uhrgeschwindigkeit** (Auswahl): Wie schnell die Uhr des Spiels läuft
-- **Meeresspiegel** (Auswahl): Flutet die Stadt oder legt das Meer trocken; Auswählen wendet es an
+- **Chaosmodus** (an/aus): Ab und zu eine Überraschung, mit Countdown auf dem Bildschirm. Wird nicht gespeichert
+- **Wie oft** (Auswahl): Die Zeit zwischen zwei Überraschungen
+- **Wie wild** (Auswahl): Welche Überraschungen kommen können: alle oder nur solche, die dich nicht verletzen
+- **Jetzt eine Überraschung** (Aktion): Sofort eine der Überraschungen des Chaosmodus, ob er an ist oder nicht
+- **Überlebe die Polizei** (Aktion): Fünf Sterne und eine Uhr, bis du sie loswirst oder stirbst. Nochmal wählen zum Stoppen
+- **Deine Rekorde** (Aktion): Deine besten Zeiten und Sprünge, zehn Sekunden auf dem Bildschirm
+- **Rekorde löschen** (Aktion): Löscht alle Rekorde; zweimal innerhalb von 3 s wählen
 
 ## Teleport
 
@@ -493,12 +493,6 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Bisherige Kopien** (Aktion): Wie viele Kopien es gibt und wann die letzte gemacht wurde
 - **So geht es zurück** (Aktion): Eine Kopie spielst du bei geschlossenem Spiel zurück
 
-### Bilder
-
-- **Bilder machen** (Auswahl): Neben dem Menü zur aktuellen Option zu sehen. ViceX blendet sich beim Aufnehmen kurz aus
-- **Bild des letzten Fahrzeugs** (Aktion): Vom zuletzt erschaffenen, so wie es jetzt zu sehen ist: Dreh zuerst die Kamera
-- **Wo sie liegen** (Aktion): Bilder bleiben auf deinem PC, ViceX schickt sie nirgendwohin
-
 ### Regeln
 
 - **Meine Regeln benutzen** (an/aus): Aus: Keine Regel tut etwas, und alle bleiben, wie du sie gemacht hast
@@ -517,6 +511,16 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Aus der Zwischenablage hinzufügen** (Aktion): Kopiere zuerst den Text eines Add-ons: Es kommt zu den anderen, und du benutzt es, wann du willst
 - **Eines als Text kopieren** (Auswahl): Auswählen legt es in die Zwischenablage, zum Einfügen, wo du es teilst
 - **Das letzte rückgängig machen** (Aktion): Setzt die Optionen zurück, die das letzte Add-on geändert hat
+- **Recording** (Aktion): Black bars, no HUD and nobody after you, for videos (ViceX)
+- **Safety net** (Aktion): Two rules: heals you when your health is low, and puts your vehicle back on its wheels (ViceX)
+- **Storm night** (Aktion): Midnight with thunder, empty streets and the clock stopped (ViceX)
+- **Sunset drive** (Aktion): Evening light, little traffic, no police and a car that takes no damage (ViceX)
+
+### Bilder
+
+- **Bilder machen** (Auswahl): Neben dem Menü zur aktuellen Option zu sehen. ViceX blendet sich beim Aufnehmen kurz aus
+- **Bild des letzten Fahrzeugs** (Aktion): Vom zuletzt erschaffenen, so wie es jetzt zu sehen ist: Dreh zuerst die Kamera
+- **Wo sie liegen** (Aktion): Bilder bleiben auf deinem PC, ViceX schickt sie nirgendwohin
 
 ## Anzeige
 
@@ -527,8 +531,8 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Spiel-HUD ausblenden** (an/aus): Blendet Radar und Spiel-HUD aus
 - **Hilfezeile** (an/aus): Zeigt diese Zeile unter dem Menü
 - **Hinweise** (an/aus): Eine Zeile unten, wenn eine Taste helfen kann: Fahrzeug auf dem Dach, wenig Gesundheit, Polizei hinter dir
-- **Alle Anzeigen aus** (Aktion): Schaltet alles aus, was ViceX über das Spiel zeichnet: ESP, Fadenkreuz, Monitore, Tacho, Koordinaten, FPS, Wegpunkt-Markierung
 - **Wegpunkt-Markierung** (an/aus): Der Wegpunkt der Karte auf dem Bildschirm, mit Entfernung
+- **Alle Anzeigen aus** (Aktion): Schaltet alles aus, was ViceX über das Spiel zeichnet: ESP, Fadenkreuz, Monitore, Tacho, Koordinaten, FPS, Wegpunkt-Markierung
 
 ### Kamera und HUD
 
@@ -582,21 +586,36 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 ## Einstellungen
 
 - **Sprache** (Auswahl): Die Sprache des Menüs
+- **Menütaste** (Auswahl): Taste, die ViceX öffnet
+- **Mit Gamepad öffnen** (Auswahl): Gamepad-Tasten, die ViceX öffnen. Bei PlayStation: R1 + rechts, L1 + R1 oder L3 + R3 (beide Sticks gedrückt). Aus überlässt das Gamepad dem Spiel
+- **Menüstil** (Auswahl): Seitenleiste zeigt die Bereiche neben ihren Optionen. Aurora und Obsidian sind eine Liste, Hologramm ist Glas
+- **Menügröße** (Auswahl): Wie groß das Menü ist. Mittel passt für die meisten Bildschirme
+- **Menüposition** (Auswahl): Linker oder rechter Bildschirmrand
 - **Akzentfarben** (Auswahl): Reaktiv folgt dem Bereich, in dem du bist. Fest nutzt eine Farbe
 - **Feste Farbe** (Auswahl): Die Farbe, wenn die Akzentfarben fest sind
 - **Verfolgungsfarben bei Fahndung** (an/aus): Das Menü blinkt rot und blau, während die Polizei dich jagt
-- **Menüposition** (Auswahl): Linker oder rechter Bildschirmrand
-- **Menügröße** (Auswahl): Wie groß das Menü ist. Mittel passt für die meisten Bildschirme
-- **Menüstil** (Auswahl): Seitenleiste zeigt die Bereiche neben ihren Optionen. Aurora und Obsidian sind eine Liste, Hologramm ist Glas
 - **Animiertes Logo** (an/aus): Ein Licht fährt bei jedem Öffnen des Menüs einmal das X im Menükopf nach
 - **Bewegung reduzieren** (an/aus): Im Menü bewegt sich nichts von selbst: kein Gleiten, kein Lichtstreifen, kein Flackern, keine blinkenden Polizeifarben
-- **Menütaste** (Auswahl): Taste, die ViceX öffnet
-- **Mit Gamepad öffnen** (Auswahl): Gamepad-Tasten, die ViceX öffnen (LS + RS: beide Sticks drücken); Aus überlässt das Gamepad dem Spiel
 - **Favoriten-Tastenkürzel** (Auswahl): Führt deine ersten neun Favoriten ohne Menü aus, in der Reihenfolge der Liste
 - **Tastenkürzel** (Auswahl): Die Tasten deiner Optionen: K auf einer Option gibt ihr eine. Auswählen entfernt die gezeigte
 - **Zurücksetzen** (Aktion): Schaltet alle Optionen aus. Orte, Profile und Favoriten bleiben
 - **Stern auf GitHub** (Aktion): Kopiert den Link. Ein Stern hilft anderen, ViceX zu finden
 - **Über ViceX** (Aktion): Zeigt die laufende Version und die Credits
+
+### Tasten
+
+- **Taste fürs Schnellrad** (Auswahl): Halten zeigt deine ersten acht Favoriten im Kreis; Pfeile oder 1 bis 8 wählen, Loslassen benutzt es
+- **Schnellrad am Gamepad** (Auswahl): Halte beide Tasten und zeig mit einem Stick; Loslassen benutzt das Gewählte
+- **Taste für Hinweise** (Auswahl): Tut, was der Hinweis sagt: richtet dein Fahrzeug auf, heilt dich oder wird die Polizei los
+
+### Profile
+
+- **Speichern in** (Auswahl): Wähl einen Platz, dann Auswählen, um alle Optionen dort zu speichern
+- **Laden** (Auswahl): Wähl einen Platz, dann Auswählen, um zu seinen Optionen zu wechseln
+- **Klar** (Auswahl): Wähl einen Platz, dann Auswählen, um ihn zu leeren
+- **Umbenennen** (Auswahl): Wähle einen Platz, dann Auswählen, um ihm einen Namen zu geben
+- **Exportieren** (Auswahl): Wähle einen Platz, dann Auswählen, um ihn nach vicex\profiles\profile-1.ini (2, 3) zu schreiben und zu teilen
+- **Importieren** (Auswahl): Wähle einen Platz, dann Auswählen, um vicex\profiles\profile-1.ini (2, 3) hineinzulesen
 
 ### Hologramm
 
@@ -609,19 +628,4 @@ Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus de
 - **Einblend-Flackern** (an/aus): Das Menü flackert beim Öffnen auf
 - **Eckmarken** (an/aus): Klammern an den Ecken des Menüs
 - **Hologramm-Standard wiederherstellen** (Aktion): Zurück zum Standardaussehen
-
-### Profile
-
-- **Speichern in** (Auswahl): Wähl einen Platz, dann Auswählen, um alle Optionen dort zu speichern
-- **Laden** (Auswahl): Wähl einen Platz, dann Auswählen, um zu seinen Optionen zu wechseln
-- **Klar** (Auswahl): Wähl einen Platz, dann Auswählen, um ihn zu leeren
-- **Umbenennen** (Auswahl): Wähle einen Platz, dann Auswählen, um ihm einen Namen zu geben
-- **Exportieren** (Auswahl): Wähle einen Platz, dann Auswählen, um ihn nach vicex\profiles\profile-1.ini (2, 3) zu schreiben und zu teilen
-- **Importieren** (Auswahl): Wähle einen Platz, dann Auswählen, um vicex\profiles\profile-1.ini (2, 3) hineinzulesen
-
-### Tasten
-
-- **Taste fürs Schnellrad** (Auswahl): Halten zeigt deine ersten acht Favoriten im Kreis; Pfeile oder 1 bis 8 wählen, Loslassen benutzt es
-- **Schnellrad am Gamepad** (Auswahl): Halte beide Tasten und zeig mit einem Stick; Loslassen benutzt das Gewählte
-- **Taste für Hinweise** (Auswahl): Tut, was der Hinweis sagt: richtet dein Fahrzeug auf, heilt dich oder wird die Polizei los
 

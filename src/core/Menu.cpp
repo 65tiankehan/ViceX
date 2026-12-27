@@ -413,12 +413,12 @@ constexpr float kTileRadius = 0.0069f;              // 5 px
 constexpr float kTileIcon = 0.0172f;
 constexpr float kSideLabelX = 0.0344f;              // 44 px
 constexpr float kSideScale = 0.31f;
-constexpr float kHeadingScale = 0.245f;
+constexpr float kHeadingScale = 0.265f;
 constexpr float kPadX = 0.0141f;                    // the list's text inset, 18 px
 constexpr float kTitleBlock = 0.0889f;              // path and page name, 64 px
 constexpr float kTitleScale = 0.48f;
-constexpr float kPathScale = 0.24f;
-constexpr float kCountScale = 0.25f;
+constexpr float kPathScale = 0.26f;
+constexpr float kCountScale = 0.265f;
 constexpr float kRow = 0.05f;                       // 36 px
 constexpr float kGap = 0.0139f;                     // between two cards, 10 px
 constexpr float kCardX = 0.0078f;                   // a card, 10 px in from the list's sides
@@ -429,17 +429,18 @@ constexpr int kListRows = 11;                       // the list's room, in rows
 constexpr int kListGaps = 3;                        // and in gaps between cards
 constexpr float kToggleHeight = 0.0278f;            // 20 px
 constexpr float kCapsuleHeight = 0.0333f;           // 24 px
-constexpr float kDetailHeight = 0.1167f;            // the card about the selection, 84 px
+constexpr float kDetailHeight = 0.1375f;            // the card about the selection, 99 px
+constexpr int kDetailLines = 3;                     // of help in it
 constexpr float kDetailTile = 0.0389f;              // 28 px
 constexpr float kDetailTitleScale = 0.335f;
-constexpr float kDetailScale = 0.255f;
-constexpr float kDetailLine = 0.0208f;              // 15 px
-constexpr float kKeysHeight = 0.0417f;              // 30 px
-constexpr float kKeyHeight = 0.0208f;               // 15 px
+constexpr float kDetailScale = 0.275f;
+constexpr float kDetailLine = 0.0222f;              // 16 px
+constexpr float kKeysHeight = 0.0444f;              // 32 px
+constexpr float kKeyHeight = 0.0236f;               // 17 px
 constexpr float kKeyPadX = 0.0035f;
 constexpr float kKeyRadius = 0.0056f;
-constexpr float kKeyScale = 0.215f;
-constexpr float kHintScale = 0.235f;
+constexpr float kKeyScale = 0.24f;
+constexpr float kHintScale = 0.26f;
 
 constexpr Rgba kPanel{13, 14, 22, 240};
 constexpr Rgba kSideFill{255, 255, 255, 7};
@@ -459,9 +460,9 @@ constexpr Rgba kHair{255, 255, 255, 16};
 constexpr Rgba kText{242, 242, 247, 255};
 constexpr Rgba kSideText{200, 202, 214, 255};       // sections that aren't open
 constexpr Rgba kDim{220, 222, 232, 200};            // the list while the sidebar has the focus
-constexpr Rgba kSub{150, 152, 166, 255};
-constexpr Rgba kTer{112, 114, 130, 255};            // 3:1 and more over the panel
-constexpr Rgba kHeadingText{132, 134, 150, 255};
+constexpr Rgba kSub{164, 166, 180, 255};
+constexpr Rgba kTer{126, 128, 145, 255};            // arrows: 4.5:1 and more over the panel
+constexpr Rgba kHeadingText{150, 152, 168, 255};
 constexpr Rgba kOn{52, 199, 123, 255};              // "On" in the card
 constexpr Rgba kInactivePill{255, 255, 255, 24};    // the open section while the list has the focus
 constexpr Rgba kCapsule{255, 255, 255, 22};
@@ -763,11 +764,12 @@ int Menu::RemoveUnsupported(const std::function<bool(const std::string& key)>& s
         const int count = static_cast<int>(pages_[static_cast<std::size_t>(level.page)].items.size());
         level.selected = std::clamp(level.selected, 0, std::max(0, count - 1));
     }
+    RebuildQuickPage(essentialsPage_);  // its row says how many it has before it's opened
     return removed;
 }
 
 bool Menu::IsDynamicPage(int page) const {
-    return page == searchPage_ || page == favoritesPage_ || page == recentPage_ || page == activePage_;
+    return page == searchPage_ || page == essentialsPage_ || page == favoritesPage_ || page == recentPage_ || page == activePage_;
 }
 
 const MenuItem* Menu::FindItem(const std::string& key) const {
@@ -881,6 +883,23 @@ void Menu::EnableQuickAccess(int favoritesPage, int recentPage) {
     recentPage_ = recentPage;
 }
 
+void Menu::EnableEssentials(int page, std::vector<std::string> keys) {
+    essentialsPage_ = page;
+    essentials_ = std::move(keys);
+}
+
+void Menu::ArrangePage(int page, const std::vector<std::string>& order) {
+    if (page < 0 || page >= static_cast<int>(pages_.size())) return;
+    const auto place = [&](const MenuItem& item) {
+        const bool opens = item.type == ItemType::Submenu;
+        auto at = std::find(order.begin(), order.end(), item.label);
+        if (at == order.end()) at = std::find(order.begin(), order.end(), opens ? ">" : "*");
+        return static_cast<std::size_t>(at - order.begin()) + (at == order.end() && opens ? 1 : 0);
+    };
+    auto& items = pages_[static_cast<std::size_t>(page)].items;
+    std::stable_sort(items.begin(), items.end(), [&](const MenuItem& a, const MenuItem& b) { return place(a) < place(b); });
+}
+
 void Menu::SetFavorites(std::vector<std::string> keys) {
     favorites_.clear();
     for (auto& key : keys) {
@@ -960,6 +979,14 @@ void Menu::RebuildQuickPage(int page) {
             empty.help = "Options that are on show up here, with what they cost";
             empty.searchable = false;
             target.items.push_back(std::move(empty));
+        }
+        return;
+    }
+    if (page >= 0 && page == essentialsPage_ && page < static_cast<int>(pages_.size())) {
+        Page& target = pages_[static_cast<std::size_t>(page)];
+        target.items.clear();
+        for (const std::string& key : essentials_) {
+            if (const MenuItem* item = FindItem(key); item != nullptr) target.items.push_back(*item);
         }
         return;
     }
@@ -1180,6 +1207,7 @@ void Menu::Notify(const std::string& text, double nowMs, double durationMs) {
     toastStartMs_ = nowMs;
     toastMs_ = durationMs > 0 ? durationMs : static_cast<double>(brand::kToastMs);
     announcements_.push_back(text);
+    if (heard) heard(text);
 }
 
 void Menu::AnnounceSelection(const std::string& prefix) {
@@ -2163,7 +2191,7 @@ float Menu::DrawSidebar(Canvas& game, double nowMs, float aspect) {
         sidebarPreview_ = -1;
     } else if (sectionOpens) {
         listPage = section->target;
-        if (sidebarPreview_ != listPage && (listPage == favoritesPage_ || listPage == recentPage_ || listPage == activePage_)) RebuildQuickPage(listPage);
+        if (sidebarPreview_ != listPage) RebuildQuickPage(listPage);
         sidebarPreview_ = listPage;
     }
     const Rgba sectionColor = sectionOpens ? GetPage(section->target).accent : brand::kAccent;
@@ -2559,7 +2587,7 @@ float Menu::DrawSidebar(Canvas& game, double nowMs, float aspect) {
             }
         }
         const std::string help = lang::Tr(about->help.empty() ? DefaultHelp(*about) : about->help);
-        const auto lines = WrapText(game, help, sb::kDetailScale, textRight - tileX, 2);
+        const auto lines = WrapText(game, help, sb::kDetailScale, textRight - tileX, sb::kDetailLines);
         for (std::size_t l = 0; l < lines.size(); ++l) {
             game.DrawLabel(lines[l], tileX, cardY + 0.0625f + static_cast<float>(l) * sb::kDetailLine, sb::kDetailScale,
                            Fade(sb::kSub, alpha), TextAlign::Left, textRight);
@@ -2583,7 +2611,7 @@ float Menu::DrawSidebar(Canvas& game, double nowMs, float aspect) {
         game.DrawLabel(hint.key, keyX + capWidth / 2.0f, keyTextY, sb::kKeyScale, Fade(sb::kKeyText, alpha), TextAlign::Center,
                        keyX + capWidth);
         keyX += capWidth + 0.003f;
-        game.DrawLabel(action, keyX, hintTextY, sb::kHintScale, Fade(sb::kTer, alpha), TextAlign::Left, keysRight);
+        game.DrawLabel(action, keyX, hintTextY, sb::kHintScale, Fade(sb::kSub, alpha), TextAlign::Left, keysRight);
         keyX += actionWidth + 0.0078f;
     }
     return y + height;
