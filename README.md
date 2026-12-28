@@ -31,6 +31,40 @@
   <img src="branding/readme/menu-demo.gif" alt="The ViceX menu opens, goes to World, Sandbox, and turns on Tornado and Black hole" width="800">
 </p>
 
+<!-- Temporary notice: take out from here to its end when the team is complete. -->
+<p align="center">
+  <a href="https://discord.gg/DhajENR5vJ"><img src="branding/readme/join-the-team.jpg" alt="Join the team: ViceX is looking for helpers, staff and contributors" width="640"></a>
+</p>
+
+## We're looking for helpers, staff and contributors
+
+ViceX is growing and we could use a hand.
+
+- 🟢 **Helpers**: answer questions in the server and help people install ViceX.
+- 🔴 **Staff**: keep the chat friendly, follow the tickets and pass bugs on.
+- 🔵 **Contributors**: code (C++), test new versions in your game build, or check a translation.
+
+<details>
+<summary><b>Who we'd love to have, and how to join</b></summary>
+<br>
+
+We'd especially love people who:
+
+- play on a build we haven't tried in the game yet: **VIctory Suspect, CoroQ, Kelvaroq, Mandy** or **PengVIn** on Linux
+- speak **Portuguese, Italian, Polish, Turkish, Japanese or Korean**, because no native speaker has checked those texts yet
+
+***If you don't meet these two conditions, that's absolutely fine. We're not strictly looking for only that.***
+
+**Want to join?** Open a ticket in [our Discord](https://discord.gg/DhajENR5vJ) and tell us:
+
+1. What you'd like to do
+2. Which game build you play on
+3. Your languages and your time zone
+4. Roughly how much time you have
+
+</details>
+<!-- End of the temporary notice. -->
+
 ## Videos
 
 | What's new in 2.1 | Meet ViceX (2.0) |
