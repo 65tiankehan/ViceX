@@ -496,5 +496,43 @@ const started = [join(work, "gone", "bin", "larp.exe"), join(far, "bin", "larp.e
 r = run(v2, "/nopause", "1\nY\n", "install.bat", { ...nowhere, VICEX_TEST_STARTED: started });
 check("menu: 1 finds it by where it was started from", r.code === 0 && r.out.includes("into LarpMoreBetter:") && core(join(far, "mods")) === "core 2.0.0", r.out);
 
+// A whole drive, as the look through this PC takes each one (D-022): the test folder stands in for one, as a letter
+// nothing uses. A drive's own folder is the one place with nothing above it.
+const drive = [..."ZYXWVUTSRQPONM"].map((letter) => `${letter}:`).find((d) => !existsSync(`${d}\\`));
+const onDrive = join(work, "drive");
+const driveHome = join(work, "drive-home");
+mkdirSync(join(onDrive, "somewhere"), { recursive: true });
+mkdirSync(driveHome, { recursive: true });
+execFileSync("subst.exe", [drive, onDrive]);
+try {
+  const search = { VICEX_TEST_SEARCH: `${drive}\\`, VICEX_INSTALLER_HOME: driveHome, VICEX_TEST_LOCALAPPDATA: join(work, "drive-local") };
+  r = run(v2, "/list", "", "install.bat", search);
+  check("a drive without a game: the search goes on", r.code === 0 && r.out.trim() === "", r.out);
+  r = run(v2, "/nopause", "1\n\n", "install.bat", search);
+  check("menu: 1 asks for the folder when no drive has it", !r.out.includes("Split-Path") && r.out.includes("Couldn't find LarpCity or LarpMoreBetter"), r.out);
+
+  mkdirSync(join(onDrive, "vodka"), { recursive: true });
+  writeFileSync(join(onDrive, "vodka", "vodka-continued.exe"), "x");
+  r = run(v2, "/nopause", "6\nY\n", "install.bat", search);
+  check("menu: 6 finds a game in a folder of a drive", r.code === 0 && core(join(onDrive, "vodka", "mods")) === "core 2.0.0", r.out);
+
+  // The game right on the drive, with no folder of its own.
+  writeFileSync(join(onDrive, "larp.exe"), "x");
+  writeFileSync(join(onDrive, "larp_runtime.dll"), "x");
+  r = run(v2, "/list", "", "install.bat", search);
+  check("a game right on a drive is found", r.code === 0 && r.out.includes(`larp|${drive}\\mods|`), r.out);
+  r = run(v2, "/nopause", `F\n${drive}\\larp.exe\nY\n`, "install.bat", search);
+  check("menu: F takes its exe", r.code === 0 && core(join(onDrive, "mods")) === "core 2.0.0", r.out);
+  r = run(v2, `"${drive}\\mods" /remove /y /nopause`, "", "install.bat", search);
+  check("and its mods folder, to take ViceX out", r.code === 0 && !existsSync(join(onDrive, "mods", "vicex.dll")), r.out);
+  rmSync(join(onDrive, "larp.exe"));
+  rmSync(join(onDrive, "larp_runtime.dll"));
+  writeFileSync(join(onDrive, "leonida.exe"), "x");
+  r = run(v2, "/list", "", "install.bat", search);
+  check("Mandy right on a drive, with no folder above", r.code === 0 && r.out.includes(`mandy|${drive}\\mods|`), r.out);
+} finally {
+  execFileSync("subst.exe", [drive, "/D"]);
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

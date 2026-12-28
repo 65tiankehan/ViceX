@@ -1,4 +1,4 @@
-# ViceX features (2.2.0)
+# ViceX features (2.2.1)
 
 Every option in ViceX's menu, page by page, with its help line. Made from the menu itself by `tools/dev/vicex-features.cpp`: don't edit it by hand. Which options are verified on which host is in [docs/v2/08-compatibility.md](v2/08-compatibility.md).
 

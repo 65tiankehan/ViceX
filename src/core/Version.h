@@ -7,6 +7,6 @@ namespace vicex {
 inline constexpr const char* kName = "ViceX";
 // Where its code and releases are: Settings > Star ViceX on GitHub copies it.
 inline constexpr const char* kRepository = "https://github.com/DracoZs/ViceX";
-inline constexpr const char* kVersion = "2.2.0";
+inline constexpr const char* kVersion = "2.2.1";
 
 }  // namespace vicex

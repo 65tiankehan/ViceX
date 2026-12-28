@@ -1,4 +1,4 @@
-# ViceX-Funktionen (2.2.0)
+# ViceX-Funktionen (2.2.1)
 
 Alle Optionen im Menü von ViceX, Seite für Seite, mit ihrer Hilfezeile. Aus dem Menü selbst erstellt von `tools/dev/vicex-features.cpp`: nicht von Hand bearbeiten. Welche Optionen auf welchem Host geprüft sind, steht in [docs/v2/08-compatibility.md](v2/08-compatibility.md).
 

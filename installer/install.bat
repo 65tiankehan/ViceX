@@ -316,6 +316,13 @@ function Read-Version([string]$mods) {
 }
 
 # ---- The builds --------------------------------------------------------------------------------------------
+# A folder's path without the \ at its end, as they're compared here. A drive keeps it: C: without it is another place
+# (the folder that drive is in at the moment), and Split-Path stops at it with an error.
+function Trim-Folder([string]$path) {
+    $path = $path.Trim().Trim('"').TrimEnd('\')
+    if ($path -match '^[A-Za-z]:$') { return "$path\" }
+    return $path
+}
 # darner loads mods from its home: %LOCALAPPDATA%\darner, or the folder picked in its F1 menu (folders.txt).
 function Darner-Home {
     $home_ = Join-Path $Local 'darner'
@@ -323,8 +330,8 @@ function Darner-Home {
     if (Test-Path -LiteralPath $pick) {
         foreach ($line in [IO.File]::ReadAllLines($pick)) { if ($line -match '^\s*DARNER_HOME\s*=\s*"?([^"]+?)"?\s*$') { $home_ = $Matches[1] } }
     }
-    if (-not $Testing -and $env:DARNER_HOME) { $home_ = $env:DARNER_HOME.Trim('"') }
-    return $home_.TrimEnd('\')
+    if (-not $Testing -and $env:DARNER_HOME) { $home_ = $env:DARNER_HOME }
+    return (Trim-Folder $home_)
 }
 # DarlingLucia's launcher has the game load mods from its home: %LOCALAPPDATA%\DarlingLucia, or the data folder picked
 # in its settings. '' when the launcher has never run here.
@@ -334,7 +341,7 @@ function Lucia-Home {
     if (-not (Test-Path -LiteralPath $file)) { return '' }
     try {
         $dir = [string]([IO.File]::ReadAllText($file) | ConvertFrom-Json).dataDir
-        if ($dir.Trim()) { return $dir.Trim().TrimEnd('\') }
+        if ($dir.Trim()) { return (Trim-Folder $dir) }
     } catch {}
     return (Split-Path -Parent $file)
 }
@@ -360,14 +367,14 @@ function Bogdy-Versions {
     $roots = @(Join-Path $launcher 'versions')
     try {
         $dir = [string]([IO.File]::ReadAllText((Join-Path $launcher 'config.json')) | ConvertFrom-Json).install_dir
-        if ($dir.Trim()) { $roots += $dir.Trim().TrimEnd('\') }
+        if ($dir.Trim()) { $roots += Trim-Folder $dir }
     } catch {}
     return @($roots | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Directory -ErrorAction SilentlyContinue } |
         Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'victory-amd.exe') } | Sort-Object LastWriteTime -Descending | ForEach-Object { $_.FullName })
 }
 # VIctory Suspect's launcher has every engine version load the mods of its home, and so does the engine by itself.
 function Suspect-Home {
-    if (-not $Testing -and $env:VICTORY_SUSPECT_HOME) { return $env:VICTORY_SUSPECT_HOME.Trim('"').TrimEnd('\') }
+    if (-not $Testing -and $env:VICTORY_SUSPECT_HOME) { return (Trim-Folder $env:VICTORY_SUSPECT_HOME) }
     return (Join-Path $Local 'VIctorySuspect')
 }
 # Its edition for NVIDIA cards is made from CoroQ: one mods folder, for every version its launcher keeps elsewhere.
@@ -391,7 +398,7 @@ function Larp-Native([string]$dir) {
     return $false
 }
 function Target([string]$build, [string]$root) {
-    $root = $root.TrimEnd('\')
+    $root = Trim-Folder $root
     $name = $Builds[$build]
     if ($build -eq 'larp') { $name = if ((Test-Path -LiteralPath (Join-Path $root 'lmb.toml')) -or (Larp-Native $root)) { 'LarpMoreBetter' } else { 'LarpCity' } }
     if ($build -eq 'bogdy' -and $root -ieq (Bogdy-Nvidia)) { $name = 'victory-bogdy (NVIDIA)' }
@@ -411,7 +418,7 @@ function Resolve-Build([string]$path) {
     if (-not $path -or -not (Test-Path -LiteralPath $path)) { return $null }
     $f = (Get-Item -LiteralPath $path -Force).FullName
     if (Test-Path -LiteralPath $f -PathType Leaf) { $f = Split-Path -Parent $f }
-    $f = $f.TrimEnd('\')
+    $f = Trim-Folder $f
     $leaf = Split-Path -Leaf $f
     if ($leaf -ieq 'mods') {
         $root = Split-Path -Parent $f
@@ -475,7 +482,7 @@ function Read-Installs {
     foreach ($line in [IO.File]::ReadAllLines($InstallsFile)) {
         $p = $line.Split('|')
         if ($p.Count -ge 2 -and $Builds.Contains($p[0])) {
-            [pscustomobject]@{ Build = $p[0]; Mods = $p[1].TrimEnd('\'); Version = $(if ($p.Count -ge 3) { $p[2] } else { '' }) }
+            [pscustomobject]@{ Build = $p[0]; Mods = (Trim-Folder $p[1]); Version = $(if ($p.Count -ge 3) { $p[2] } else { '' }) }
         }
     }
 }

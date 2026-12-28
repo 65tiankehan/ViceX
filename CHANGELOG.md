@@ -1,5 +1,13 @@
 # Changelog
 
+## ViceX 2.2.1
+
+An update focused on fixes and the menu's overall functionality: the installer puts ViceX in your game again. It has no new options.
+
+- **`install.bat` 2.2.0 stopped with a red error (`Split-Path`) and closed** as soon as it looked for your game: with **[1]** to **[9]** and **[M]**, and the same ones after **[R]** and **[B]**, on every PC. It takes the folder of each drive (`C:\`) as one more place to look in, and stumbled there. It looks through the whole PC again. Installing with **[F]**, by hand or with `update.bat` in a build that already had ViceX wasn't affected.
+- **`install.bat` finds a game that is right on a drive**, with no folder of its own.
+- The README said ViceX can spawn animals. It can't yet.
+
 ## ViceX 2.2.0
 
 A picture of every vehicle, what you use most first, PlayStation controllers, four more game builds, and fixes found by trying every option in the game.

@@ -1,4 +1,4 @@
-# ViceX 功能 (2.2.0)
+# ViceX 功能 (2.2.1)
 
 ViceX 菜单中的所有选项，按页面列出，并附带帮助说明。由 `tools/dev/vicex-features.cpp` 根据菜单本身生成：请勿手动编辑。各选项在哪些宿主上经过验证，请见 [docs/v2/08-compatibility.md](v2/08-compatibility.md)。
 

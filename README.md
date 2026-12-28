@@ -46,7 +46,7 @@
 | **Your weapons** | Every weapon, five loadouts that keep their parts, infinite ammo, no recoil, more damage |
 | **The world** | Time, weather, wind and snow, traffic, game speed, gravity |
 | **Chaos** | Tornado, black hole, zombies, meteor shower, car rain, telekinesis, super punch, and a Chaos mode with surprises |
-| **People** | Up to six bodyguards, animals, and options for anyone you aim at |
+| **People** | Up to six bodyguards, and options for anyone you aim at |
 
 Search finds any option by name. You can pin favorites, open them in a quick wheel, give any option its own key, and save profiles.
 

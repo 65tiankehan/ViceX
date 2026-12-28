@@ -1,4 +1,4 @@
-# Fonctions de ViceX (2.2.0)
+# Fonctions de ViceX (2.2.1)
 
 Toutes les options du menu de ViceX, page par page, avec leur ligne d'aide. Généré à partir du menu par `tools/dev/vicex-features.cpp` : ne pas modifier à la main. Les options vérifiées sur chaque hôte sont dans [docs/v2/08-compatibility.md](v2/08-compatibility.md).
 
